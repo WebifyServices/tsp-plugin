@@ -8,16 +8,15 @@ argument-hint: "[path inside the repository]"
 
 First follow [Worker lifecycle](../../docs/application-sessions.md).
 
-Plan the repository as it is built. Every claim the plan makes must be true of the code, and every
-part of the code a person would work in must have exactly one node that owns it. Read the code
-locally; send TSP only the plan. The node contract and edge gates are the ones in
-[plan-author](../plan-author/SKILL.md) ("Node contract" and "Edges are exceptional"); read those two
-sections before step 6.
+Plan the repository as built. Every claim must match the code, and each part a person would work
+in must have exactly one owning node. Read code locally and send only the plan to TSP.
+Before step 6, read and follow [plan-author](../plan-author/SKILL.md)'s "Node contract" and
+"Edges are exceptional" sections.
 
-**Nothing comes from a name.** Every title, intent, scope phrase, criterion and edge note rests on
-code you opened: a body, a caller, a test, a README. A file, folder or route name only tells you
-what to read. Text that could be written from the file tree alone is wrong. A part you could not
-read enough to know gets only what it observably does, and goes on the "inferred" list.
+**Nothing comes from a name.** Ground every title, intent, scope phrase, criterion and edge note
+in a body, caller, test or README you opened. File, folder and route names only guide reading.
+Reject text derivable from the file tree alone. For parts you couldn't read enough to understand,
+describe only observable behavior and list them as "inferred".
 
 ## Required MCP tools
 
@@ -70,6 +69,7 @@ server refuses a `depends_on` as a cycle, it was a `uses`.
    folder. Tabulate cross-folder imports: importer folder, imported
    folder, count (a statement counts once per module it imports,
    never per name), and the main symbols that cross.
+   Then search for typed edges as references/typed-edges.md says, and list each with its file and line.
 4. Tree. Level 1 = the declared units, or with only one unit, its
    parts. A unit's node owns its whole folder (`packages/client/`),
    never a list of its files; the root's exclusions remove generated
@@ -80,9 +80,8 @@ server refuses a `depends_on` as a cycle, it was a `uses`.
    layout. One axis per level. Stop at the grain above. Budget about
    150 nodes: past it, stop at the units, leave them non-atomic with
    full contracts, and note which to deepen in a later run.
-5. Show the person levels 1 and 2 with their paths and the axis of
-   each split. Write nothing until they agree, unless they said to go
-   ahead without review.
+5. Show the person levels 1 and 2, paths and split axes.
+   Write only after they approve or waive review.
 6. Contracts, from the code you read, for every node:
    - intent: what this part does, 1-2 sentences. A module nothing
      imports says so.
@@ -110,6 +109,7 @@ server refuses a `depends_on` as a cycle, it was a `uses`.
    node pairs by imports crossing either way, summed: the heaviest
    tenth each get an edge, even into a shared helper node and even when
    another path implies it.
+   Every typed edge from step 3 gets its edge too, at the most specific node pair, outside that ranking.
    Mutual imports between two nodes: re-cut the tree first; if the cut
    is right, one edge in the dominant direction. Create each survivor
    with tsp.edge.create.
@@ -124,10 +124,9 @@ server refuses a `depends_on` as a cycle, it was a `uses`.
 11. Self-review. tsp.tree.summary: edges well below nodes, no parent
    with a lone child. tsp.edges.list: every edge passes step 8.
    Delete what fails with tsp.edge.delete.
-12. Report to the person: the plan's title and id, node and edge
-   counts, the "inferred" list, nodes whose code is a stub or
-   unfinished, subtrees left to deepen, and that no node is marked
-   complete because no attempt ran.
+12. Report to the person the plan title and ID, node and edge counts,
+    the "inferred" list, nodes with stub or unfinished code, subtrees to deepen,
+    and that no node is marked complete because no attempt ran.
 ```
 
 ## Blocking conditions
