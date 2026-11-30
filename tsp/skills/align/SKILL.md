@@ -77,6 +77,8 @@ documented intent, scope, and acceptance criteria.
 
 ## Recording the verdict
 
+A `complete` result reports finished work and puts a leaf In review for a person to accept. No agent report writes Complete; reports preserve existing Complete nodes. Use the returned committed status in your summary.
+
 `record_result.acceptance_results` links rulings by the positional
 `criterion_id` (`ac-1`, `ac-2`, …). Never re-type criterion text; the
 server resolves the id to the canonical wording. Each entry accepts
@@ -137,3 +139,5 @@ edit the plan to update the affected scope/acceptance criteria.
 This skill never writes plan state on its own. It only writes via
 `tsp_workflow_record_result` when the user explicitly asks to record
 the alignment verdict as session evidence.
+
+For explicit status changes, use `tsp.node.set_status` when the calling person’s `agents_set_status` work setting allows it (off by default). A person can allow it in work settings or set the status themselves. Build agents can never complete their own lineage’s work: report and wait for a person.

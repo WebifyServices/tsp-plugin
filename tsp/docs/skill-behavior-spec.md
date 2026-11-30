@@ -58,8 +58,9 @@ session registered with `attempt=null`, pass all nodes it will work on in
 milestone. Supplied node ids on a bound session must equal its entire scope
 as a set; a mismatch is refused with the bound nodes named.
 `tsp_attempt_progress` appends milestones and
-`record_result` records each node's report on the caller's attempt, retaining
-the `Node.status` projection. The session handle authorizes the write; no run
+`record_result` records each node’s report on the caller’s attempt and updates
+the `Node.status` projection. Finished work enters In review for a person to
+accept. No report writes Complete. The session handle authorizes the write. No run
 id or exclusive leaf claim is needed. Close the application session at worker
 shutdown after reporting and leaving the session note.
 
@@ -154,9 +155,9 @@ Required MCP tools: `tsp_context_get`, then
 Blocking conditions: no reliable mapping between local state and a
 TSP node → skip per-node `record_result`, create session note only.
 
-Status-setting policy:
+Report-result policy (`complete` reports a claim that waits In review; it does not complete the node):
 
-| Local state                                             | Status written    |
+| Local state                                             | Result sent       |
 | ------------------------------------------------------- | ----------------- |
 | All AC satisfied + tests pass                           | `complete`        |
 | Work started but AC incomplete, no external blocker     | `in_progress`     |
@@ -303,3 +304,5 @@ The skill markdown files contain no Claude-specific constructs in the
 tool contract; their narrative voice is portable. Some output
 formats use emoji headers ("📋", "🧭", "🤝"); other harnesses can
 strip or replace those without changing the behavior.
+
+`tsp_attempt_report` also records acceptance checks and edge verdicts. Finished and not-needed reports move a leaf to In review; partial reports request In progress. Complete nodes stay Complete until a person reopens them, including when an agent starts again.

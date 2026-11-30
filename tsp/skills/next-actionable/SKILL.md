@@ -15,9 +15,11 @@ O(V+E) server-side; never returns the whole plan in one shot.
 ## Capability
 
 `next-actionable` — list the top N atomic leaves a session can start
-right now (no incomplete predecessors, status not complete/blocked),
+right now (every predecessor satisfies the plan’s dependency gate, and status is
+not complete/in_review/blocked),
 ranked by how much work they unlock downstream. Returns one primary
-recommendation plus alternates.
+recommendation plus alternates. The gate defaults to Complete; a plan set to
+`at_in_review` also treats In review predecessors as satisfied.
 
 ## Inputs
 
@@ -84,6 +86,7 @@ Alternates:
 
 Excluded counts:
   - complete: <n>
+  - in_review: <n>
   - in_progress: <n>
   - non_atomic: <n>
   - has_incomplete_predecessor: <n>

@@ -31,8 +31,10 @@ status writes showing on the canvas live.
 - `tsp_implement_prepare` — build the brief and routing decision.
 - `tsp_attempt_progress` — record a short milestone with a fresh idempotency key.
 - `tsp_workflow_record_result` — record each node's result on the caller's attempt,
-  including its summary, touched files, checks, tests and code pointer. This also
-  retains the node-status projection until the status-write cutover.
+  including its summary, touched files, checks, tests, `git_branch`,
+  `commit_sha` and `pull_request_url`. It also updates the node-status projection.
+- `tsp_attempt_report` — report several repositories using `locations`, each with
+  `repository` (`host/owner/name` or remote URL), `branch`, `head_sha` and/or `pr_url`.
 - `tsp_session_renew` — renew every ~2 minutes while coding or testing
   ([why](../../docs/application-sessions.md#staying-visible-while-you-work)).
 - `tsp_session_note_create` — exactly one per implementation session,
@@ -112,7 +114,7 @@ For each leaf in routing.leaf_queue (in order):
   4. Implement the leaf locally; run leaf-relevant tests.
   5. tsp_workflow_record_result(node_id=<leaf>, agent_session_id=<session>, ...).
 
-After every leaf completes, re-run tsp_implement_prepare on the
+After you report the last leaf finished, re-run `tsp_implement_prepare` on the
 parent node. Report on the parent only when it is inside your attempt scope;
 otherwise leave the parent rollup to the plan and summarize the leaf results.
 For an in-scope parent, decide:
@@ -126,20 +128,18 @@ Then step 5 of the atomic flow, once for the whole run.
 
 ## Blocking conditions
 
-| Condition                                           | Skill behavior                                                                                        |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Routing is `blocked`                                | Render the blockers list (node ids, titles, statuses) and exit; do not start implementation.          |
-| Routing is `needs_refinement`                       | Show the missing prerequisites; recommend running plan-side refinement before implementation.         |
-| Subtree exceeds `max_leaf_tasks`                    | Surface the `subtree_too_large` warning; recommend a narrower target node or running next-actionable. |
-| Atomic node with sparse code refs                   | Proceed but flag lower confidence in the brief; harness should search the repo for likely files.      |
-| Acceptance criteria missing on best-effort override | Record `acceptance_results` as `unclear` for un-checkable items so handoff stays honest.              |
+- Routing `blocked`: render the blockers (ids, titles, statuses) and stop; start nothing.
+- Routing `needs_refinement`: show the missing prerequisites; recommend plan-side refinement first.
+- Subtree over `max_leaf_tasks`: surface `subtree_too_large`; recommend a narrower node or next-actionable.
+- Atomic node with sparse code refs: proceed, flag lower confidence, and search the repo for likely files.
+- Acceptance criteria missing on a best-effort override: record un-checkable items as `unclear` so handoff stays honest.
 
 ## Output format
 
-The skill returns a short status report to the user:
+Return a short report:
 
 ```text
-✅ atomic_single_pass complete
+✅ atomic_single_pass reported — In review
    node: <node_id> — <title>
    touched: <count> files
    tests: <count> run, <count> passed
@@ -147,23 +147,28 @@ The skill returns a short status report to the user:
    next: <one-line summary or "—">
 ```
 
-Or, for non-atomic flows, a per-leaf summary plus the final parent
-status. Failures (blocked/needs_refinement) render the brief excerpt
-and the specific missing-prereq list.
+For non-atomic work, summarize each leaf and the final parent status.
+For blocked/needs_refinement, show the brief and missing prerequisites.
 
 ## State writes
 
 The session handle authorizes every write to the caller's attempt. A Build seed
-carries a claim; pass it to tsp_session_register. A non-null `attempt` in the
+carries a claim; pass it to `tsp_session_register`. A non-null `attempt` in the
 response marks a bound session: stay inside its scope and omit `node_ids` on
 every progress call (any you pass must equal the whole scope as a set). A
 hand-run session (`attempt=null`) passes every node it will work on in
 `node_ids` on its first progress only, which opens its attempt. Milestones
 append to the attempt; `record_result` maps complete to finished, in_progress
 to partial, and blocked to blocked, then updates `Node.status` after the fenced
-report commits. Retry a result with the same idempotency key.
+report commits.
 
-There is no exclusive leaf claim, active-run lease or waiting-for-person hold.
-Independent attempts may cover the same node. Continue advances the attempt's
-agent epoch and fences the previous agent. Finish with one session note, then
+A `complete` result reports finished work for a person: it commits In review,
+never Complete. Reports preserve Complete. Use returned `new_status` and reuse
+the idempotency key on retries. `tsp_node_set_status` permits explicit changes
+only when the person's `agents_set_status` setting allows them (off by default).
+A person can allow it in work settings or set status themselves. Build agents
+never complete their own lineage's work, regardless of settings: report and wait.
+
+Attempts can overlap; none holds a node. Continue
+advances the epoch and fences the old agent. Finish with one session note, then
 follow the worker lifecycle when the worker shuts down.

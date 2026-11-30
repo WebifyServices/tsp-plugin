@@ -71,8 +71,9 @@ worker registered with `attempt=null` supplies all nodes it will work on in
 on a bound worker must equal the whole attempt scope as a set; a mismatch
 is refused with the bound nodes named.
 Record each node result with
-`tsp_workflow_record_result`, which writes the attempt report and retained status
-projection. At worker shutdown, finish those reports and handoff notes,
+`tsp_workflow_record_result`, which records the attempt report and updates the
+node-status projection. Finished work enters In review for a person to accept.
+No report writes Complete. At worker shutdown, finish those reports and handoff notes,
 then call `tsp_session_close`. Do not close an application session merely because
 one skill invocation finishes if the same worker will continue using TSP.
 Transport disconnects do not close workers. An independent, explicitly closed worker requires a new registration. A launched
@@ -93,3 +94,5 @@ record. Current agents use `tsp_attempt_progress` and `tsp_workflow_record_resul
 with their session handle; no run id is needed. `agent_session_id` is accepted for
 old callers but does not authorize a write. A supplied `work_ref` must match the
 attempt's reference. No call creates a run record or claims a leaf.
+
+`tsp_attempt_report` also records acceptance checks and edge verdicts. Finished and not-needed reports move a leaf to In review; partial reports request In progress. Complete nodes stay Complete until a person reopens them, including when an agent starts again.

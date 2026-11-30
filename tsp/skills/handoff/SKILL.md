@@ -51,7 +51,7 @@ Collected from session state (the skill asks once when ambiguous):
 - `tsp_context_get` — resolve session-scoped plan.
 - `tsp_node_execution_context` (optional) — re-fetch a node's
   acceptance criteria when they aren't already in session context.
-- `tsp_workflow_record_result` — terminal status per active node.
+- `tsp_workflow_record_result` — result claim and node-status projection per active node.
 - `tsp_session_note_create` — one free-text record covering the
   whole session and the affected node ids.
 
@@ -91,9 +91,9 @@ The MCP server has no filesystem access. The harness:
 The full step-by-step and the extended blocking-condition table live
 in `../docs/skill-behavior-spec.md` under `handoff`.
 
-## Status-setting policy
+## Report-result policy
 
-| Local state                                             | Status written                                 |
+| Local state                                             | Result sent                                    |
 | ------------------------------------------------------- | ---------------------------------------------- |
 | All acceptance criteria satisfied AND tests pass        | `complete`                                     |
 | Work started but AC incomplete, no external blocker     | `in_progress`                                  |
@@ -113,7 +113,7 @@ it.
    plan: <plan_id>
    session: <agent_session_id>
    nodes recorded:
-     ✅ <node_id> — complete
+     🔎 <node_id> — in_review
      🟡 <node_id> — in_progress
      🚫 <node_id> — blocked
    session note: <note_id> (tsp://...)
@@ -129,9 +129,13 @@ When errors occurred during the loop, append:
 
 ## State writes
 
+A `complete` result reports finished work and puts a leaf In review for a person to accept. No agent report writes Complete; reports preserve existing Complete nodes. Use the returned committed status in your summary.
+
 This skill only writes each active node's `status` and workflow
 state through `tsp_workflow_record_result`, and one session note
 through `tsp_session_note_create`. The canvas reflects the session's
 results as soon as they land.
 
 The skill never creates, deletes, or restructures nodes.
+
+For explicit status changes, `tsp_node_set_status` (also accepted as `tsp.node.set_status` over MCP) uses the calling person’s `agents_set_status` work setting (off by default). A refusal means a person must allow it in work settings or set the status themselves. Build agents can never complete nodes in their Build lineage, regardless of settings: report and wait for a person.
