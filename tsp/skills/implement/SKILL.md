@@ -10,13 +10,6 @@ First follow [Worker lifecycle](../../docs/application-sessions.md).
 TSP is the source of truth: stop when the plan says the node is blocked
 or under-refined. The skill assumes only the MCP server's tools.
 
-## Capability
-
-`implement <node-id>` — pick a node, build a routing decision, then
-either run a single-pass implementation (atomic node) or walk the
-subtree's atomic leaves in dependency order (non-atomic node), with
-status writes showing on the canvas live.
-
 ## Inputs
 
 - `node_id`: the TSP node id to implement (required).
@@ -43,16 +36,6 @@ status writes showing on the canvas live.
 For non-atomic nodes the skill calls `tsp_implement_prepare` again
 per leaf so each leaf gets its own brief and routing pass.
 
-## Local filesystem responsibilities
-
-The MCP server has no filesystem access. The harness:
-
-1. Reads files referenced in the brief or surfaced by `code_refs`.
-2. Edits files using its own write tools.
-3. Runs tests using its own shell tool and parses the result.
-4. Reports `touched_files`, `acceptance_results`, `tests_run`, and
-   `summary` back through `record_result`.
-
 ## Tool sequence
 
 ```text
@@ -62,7 +45,14 @@ The MCP server has no filesystem access. The harness:
 2. tsp_implement_prepare(node_id=<node>, include_subtree=true,
                          require_acceptance_criteria=true)
    # plan_id is optional everywhere once tsp_context_set has run.
-3. Branch on routing:
+3. For a bound Build, report every completed_leaf_ids entry on the same
+   attempt before acting on routing. Call tsp_workflow_record_result with
+   node_id, agent_session_id, result_status="complete", and
+   summary="Already complete." Omit files, checks, and tests. Use a stable
+   key for that leaf on this attempt. Hand-run sessions use the IDs to summarize.
+4. Branch on routing:
+   - already_complete   -> tell the person the selected work was already done.
+                           Finish the Build worker lifecycle and stop.
    - blocked            -> show blockers and stop.
    - needs_refinement   -> show missing prerequisites and stop.
    - atomic_single_pass -> run the atomic flow.
@@ -103,11 +93,13 @@ The MCP server has no filesystem access. The harness:
 ### Non-atomic flow
 
 ```text
-For each leaf in routing.leaf_queue (in order):
+For each leaf in leaf_queue (in order):
   1. tsp_implement_prepare(node_id=<leaf>, include_subtree=false,
                            require_acceptance_criteria=true).
-  2. If leaf routes to blocked / needs_refinement, stop and surface
-     why; do NOT skip ahead.
+  2. If the leaf is now Complete, skip its implementation and, for a
+     bound Build, report it as above. Continue to the next leaf.
+     Otherwise, if it routes to blocked / needs_refinement, stop and
+     surface why.
   3. Report each milestone with tsp_attempt_progress(
        milestone=<short line>, idempotency_key=<fresh key>).
      Pass node_ids only as State writes says.
@@ -115,7 +107,9 @@ For each leaf in routing.leaf_queue (in order):
   5. tsp_workflow_record_result(node_id=<leaf>, agent_session_id=<session>, ...).
 
 After you report the last leaf finished, re-run `tsp_implement_prepare` on the
-parent node. Report on the parent only when it is inside your attempt scope;
+parent node. For a bound Build, account for any newly completed leaf IDs
+that you have not already reported. Report on the parent only when it is
+inside your attempt scope;
 otherwise leave the parent rollup to the plan and summarize the leaf results.
 For an in-scope parent, decide:
   - If parent acceptance criteria are now satisfied:

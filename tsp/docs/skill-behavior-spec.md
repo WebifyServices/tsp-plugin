@@ -41,7 +41,11 @@ For the canonical living source for each skill, see
 Capability: turn a TSP node or subtree into shipped code. Routes
 atomic vs. non-atomic work via `tsp_implement_prepare`; runs the
 local edit / test loop; closes per-leaf and per-parent results back
-onto the caller's attempt.
+onto the caller's attempt. A Build of a node with children counts its
+Complete leaves toward the attempt without redoing them. If every leaf under
+that node is already Complete, the worker reports what it found and finishes
+the Build without editing code. Building one atomic leaf on its own can redo
+it, even when it is Complete.
 
 Required MCP tools: `tsp_context_get`, `tsp_implement_prepare`,
 `tsp_attempt_progress`, `tsp_workflow_record_result`.
@@ -217,6 +221,9 @@ Required MCP tools: `tsp_context_get/set`, `tsp_plan_create`,
 `tsp_edge_delete`, `tsp_edges_list`, `tsp_tree_summary`. Optionally
 `tsp_node_generate` (metered) to delegate a decomposition or
 refinement, reviewed by the same rules.
+
+`tsp_node_update` reports only the fields that changed. An empty
+`updated_fields` list means the call succeeded without a write.
 
 Blocking conditions: source material too thin → ask, never invent
 children; plan/node caps or tier errors → surface and narrow scope
