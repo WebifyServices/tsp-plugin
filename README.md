@@ -146,7 +146,7 @@ The MCP server has no filesystem access by design. Every skill that needs your c
 `/tsp:connect` is a command, not a skill your agent picks on its own: it runs only when you type it (its skill file sets `disable-model-invocation`). Run it in Claude Code inside the repository you want TSP to build in. Its whole source is [`tsp/skills/connect/SKILL.md`](./tsp/skills/connect/SKILL.md). It asks Claude to run one command, which you approve through your normal permission prompt:
 
 ```sh
-npx -y @treestructuredplanning/gateway@0.8.1 connect [folder]
+npx -y @treestructuredplanning/gateway@0.8.2 connect [folder]
 ```
 
 That is the published [TSP gateway](https://www.npmjs.com/package/@treestructuredplanning/gateway) package at a pinned version, and `connect` does the following:
@@ -166,12 +166,14 @@ What it writes on your computer:
 
 What it never does: it never sets or changes your Claude Code or Codex permission settings, allowed tools or configuration, and never passes a permission-bypassing flag. Sessions TSP launches inherit your own defaults. Only you can start it, approve pairing, sign in to a harness or accept a folder's trust prompt. The gateway only connects outward, to TSP, and accepts no inbound connections. What TSP can ask it to do, and what it sends, is on the [gateway's page](https://www.npmjs.com/package/@treestructuredplanning/gateway).
 
+Run the gateway only on a machine you own and keep secure, never a shared or public one. While it runs, your TSP account can start agent sessions on that machine and send them answers. Anyone who can sign in to your TSP account can do the same for as long as the gateway runs, so stop it when you are done.
+
 Running it again is safe and quick: a working pairing, a registered folder and a current login item are left as they are. Run outside a repository, it keeps your registered folders and repairs the rest, which also fixes a stopped or outdated gateway.
 
 To undo it, run:
 
 ```sh
-npx -y @treestructuredplanning/gateway@0.8.1 disconnect
+npx -y @treestructuredplanning/gateway@0.8.2 disconnect
 ```
 
 `disconnect` removes the login item and revokes the pairing in TSP (the machine disappears from Settings), then deletes the credential-store entry. Your registered folders stay in the config file; delete `~/.config/tsp-gateway` and `~/.local/state/tsp-gateway` too if you want no trace left.
