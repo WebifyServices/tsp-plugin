@@ -50,9 +50,9 @@ it, even when it is Complete.
 Required MCP tools: `tsp_context_get`, `tsp_implement_prepare`,
 `tsp_attempt_progress`, `tsp_workflow_record_result`.
 
-Blocking conditions: routing returns `blocked` (show blockers, exit),
-`needs_refinement` (show missing prerequisites, exit), or
-`subtree_too_large` (recommend narrower target).
+Blocking conditions: routing returns `blocked` (show blockers, exit) or
+`needs_refinement` (show missing prerequisites, exit). A subtree of any size
+is worked leaf by leaf; Continue picks up what a stopped session left.
 
 State writes: a Build seed carries a claim for `tsp_session_register`; a
 non-null `attempt` in the response identifies a bound session. Omit `node_ids`
@@ -250,6 +250,8 @@ Inputs: an optional path inside the repository.
 Required MCP tools: `tsp.context.get/set`, `tsp.plan.create`,
 `tsp.nodes.create`, `tsp.node.update`, `tsp.edge.create`,
 `tsp.edge.delete`, `tsp.edges.list`, `tsp.tree.summary`.
+Use the optional status field in `tsp.nodes.create`. For a built leaf
+root, use the inline root's status field in `tsp.plan.create`.
 
 Local filesystem responsibilities: reads the repository's manifests,
 READMEs, source and import statements locally. Sends only plan
@@ -259,8 +261,12 @@ Blocking conditions: no readable source → say so and create nothing;
 two decompositions tie and the layout is mixed → ask before writing;
 plan cap or tier errors → surface them and narrow the path.
 
-State writes: plan, node, and edge structure only; no workflow or
-attempt writes, so no node is marked complete.
+State writes include plan, node, and edge structure. The agent states
+`complete` in the create call for leaves whose contracts describe
+verified, working code. Omit status for stubs, unfinished or inferred
+code, and parents. Parents roll up from their children and dependencies.
+Later status changes require `tsp.node.set_status` and the person's
+"agents set status" setting. The skill makes no later status or attempt writes.
 
 ## Tool / scope / tier matrix
 

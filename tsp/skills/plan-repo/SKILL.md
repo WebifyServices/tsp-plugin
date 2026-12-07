@@ -8,15 +8,13 @@ argument-hint: "[path inside the repository]"
 
 First follow [Worker lifecycle](../../docs/application-sessions.md).
 
-Plan the repository as built. Every claim must match the code, and each part a person would work
-in must have exactly one owning node. Read code locally and send only the plan to TSP.
-Before step 6, read and follow [plan-author](../plan-author/SKILL.md)'s "Node contract" and
+Plan the repository as built, with one owning node per part. Read code locally and send only the
+plan to TSP. Before step 6, follow [plan-author](../plan-author/SKILL.md)'s "Node contract" and
 "Edges are exceptional" sections.
 
 **Nothing comes from a name.** Ground every title, intent, scope phrase, criterion and edge note
-in a body, caller, test or README you opened. File, folder and route names only guide reading.
-Reject text derivable from the file tree alone. For parts you couldn't read enough to understand,
-describe only observable behavior and list them as "inferred".
+in a body, caller, test or README you opened. Where evidence is thin, describe only observable
+behavior and list the node as "inferred".
 
 ## Required MCP tools
 
@@ -25,15 +23,12 @@ describe only observable behavior and list them as "inferred".
 
 ## What becomes what
 
-- **Root**: the system the repository holds. In scope: its top-level source folders. Out of scope:
-  vendored and generated code, fixtures, what you could not read. Each path there is left out whole;
-  write a file pattern as a glob (`src/**/*.generated.ts`).
-- **First level**: the units the repository declares in its manifests: workspace packages, apps and
-  services it deploys, libraries it publishes, a CLI. One node per unit. A repository with one
-  unit has no unit level: the root is that unit, and its parts are the first level.
-- **Below**: one node per cohesive responsibility, a module or folder group one engineer would
-  describe in one sentence and change as a unit. Classes and functions are never nodes; name the
-  public ones in the in-scope of the node that owns them.
+- **Root**: the system and its top-level source folders. Exclude vendored and generated code,
+  fixtures and unread code by whole path or glob (`src/**/*.generated.ts`).
+- **First level**: one node per declared unit (workspace package, deployed app or service,
+  published library, CLI). For a single unit, the root is that unit and its parts go here.
+- **Below**: one node per cohesive module or folder group. Classes and functions are never nodes.
+  Name the public ones in their owner's in-scope.
 - **Atomic**: a node whose only possible children are HOWs (single functions, one file per endpoint
   of the same kind). Mark it `atomic: true` and stop.
 - **Not nodes**: tests, CI, build scripts, docs, third-party libraries and services. Tests ground
@@ -63,13 +58,12 @@ server refuses a `depends_on` as a cycle, it was a `uses`.
 2. Survey, read-only. List the tracked source files and their folders.
    Read every manifest (package.json, workspace files, pyproject.toml,
    go.mod, Cargo.toml, deploy config) and the READMEs.
-   Write down: the declared units, the folders to exclude, and the
-   source-file count per folder.
+   Record declared units, exclusions, and source-file counts per folder.
 3. Dependencies. Grep the import statements of each unit and top
    folder. Tabulate cross-folder imports: importer folder, imported
    folder, count (a statement counts once per module it imports,
    never per name), and the main symbols that cross.
-   Then search for typed edges as references/typed-edges.md says, and list each with its file and line.
+   Follow references/typed-edges.md. List each typed edge with its file and line.
 4. Tree. Level 1 = the declared units, or with only one unit, its
    parts. A unit's node owns its whole folder (`packages/client/`),
    never a list of its files; the root's exclusions remove generated
@@ -97,9 +91,13 @@ server refuses a `depends_on` as a cycle, it was a `uses`.
    - kind, workstream; atomic on leaves. No issue or ticket numbers.
 7. Write the tree. tsp.plan.create with the root, then tsp.context.set
    to that plan. plan.create takes no acceptance criteria: set the
-   root's with tsp.node.update now. Then tsp.nodes.create one subtree per batch (at most
-   100 nodes), each sent with validate_only=true first, then again
-   without it. No edges in these batches.
+   root's with tsp.node.update. Use tsp.nodes.create for one subtree
+   per batch (at most 100 nodes). Send the same payload first with
+   validate_only=true, then without it. No edges in these batches.
+   Set status to complete at creation for leaves whose contracts describe
+   verified, working code (use root.status for a leaf root). Omit status
+   for stubs, unfinished or inferred code, and parents, even if children
+   come in a later batch. Parents roll up from children and dependencies.
 8. Edges. From the step 3 table, at the grain of the finished tree,
    apply the table above and plan-author's gates: cross-branch only,
    never to an ancestor, one per node pair, no transitive echoes,
@@ -125,8 +123,9 @@ server refuses a `depends_on` as a cycle, it was a `uses`.
    with a lone child. tsp.edges.list: every edge passes step 8.
    Delete what fails with tsp.edge.delete.
 12. Report to the person the plan title and ID, node and edge counts,
-    the "inferred" list, nodes with stub or unfinished code, subtrees to deepen,
-    and that no node is marked complete because no attempt ran.
+    which leaves were marked built from code evidence, and which were
+    left to compute because their code was stubbed, unfinished, or
+    inferred. Explain that parents roll up. List inferred nodes and subtrees to deepen.
 ```
 
 ## Blocking conditions
@@ -138,4 +137,6 @@ server refuses a `depends_on` as a cycle, it was a `uses`.
 
 ## State writes
 
-Structure only: plan, nodes, edges. Never a workflow or attempt write.
+Write plans, nodes, and edges with initial status stated by the agent where specified in step 7.
+Later changes require `tsp.node.set_status` and the person's "agents set status"
+setting. Skip later status and attempt writes.

@@ -122,7 +122,7 @@ Then step 5 of the atomic flow, once for the whole run.
 
 - Routing `blocked`: render the blockers (ids, titles, statuses) and stop; start nothing.
 - Routing `needs_refinement`: show the missing prerequisites; recommend plan-side refinement first.
-- Subtree over `max_leaf_tasks`: surface `subtree_too_large`; recommend a narrower node or next-actionable.
+- A large subtree is not a blocker: work every leaf in `leaf_queue` in order. If your session ends early, Continue picks up the leaves not yet reported.
 - Atomic node with sparse code refs: proceed, flag lower confidence, and search the repo for likely files.
 - A leaf without acceptance criteria (`advisories` lists `acceptance_criteria`, and the brief says so): build it from its intent and scope, send `acceptance_results` empty, and say in the summary how you judged it done.
 
