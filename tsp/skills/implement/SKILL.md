@@ -42,7 +42,8 @@ per leaf so each leaf gets its own brief and routing pass.
 1. tsp_context_get
    - If no plan_id passed and no context set, ask the user once and
      call tsp_context_set so subsequent reads use it.
-2. tsp_implement_prepare(node_id=<node>, include_subtree=true)
+2. tsp_implement_prepare(node_id=<node>, include_subtree=true,
+                         require_acceptance_criteria=true)
    # plan_id is optional everywhere once tsp_context_set has run.
 3. For a bound Build, report every completed_leaf_ids entry on the same
    attempt before acting on routing. Call tsp_workflow_record_result with
@@ -93,7 +94,8 @@ per leaf so each leaf gets its own brief and routing pass.
 
 ```text
 For each leaf in leaf_queue (in order):
-  1. tsp_implement_prepare(node_id=<leaf>, include_subtree=false).
+  1. tsp_implement_prepare(node_id=<leaf>, include_subtree=false,
+                           require_acceptance_criteria=true).
   2. If the leaf is now Complete, skip its implementation and, for a
      bound Build, report it as above. Continue to the next leaf.
      Otherwise, if it routes to blocked / needs_refinement, stop and
@@ -124,7 +126,7 @@ Then step 5 of the atomic flow, once for the whole run.
 - Routing `needs_refinement`: show the missing prerequisites; recommend plan-side refinement first.
 - Subtree over `max_leaf_tasks`: surface `subtree_too_large`; recommend a narrower node or next-actionable.
 - Atomic node with sparse code refs: proceed, flag lower confidence, and search the repo for likely files.
-- A leaf without acceptance criteria (`advisories` lists `acceptance_criteria`, and the brief says so): build it from its intent and scope, send `acceptance_results` empty, and say in the summary how you judged it done.
+- Acceptance criteria missing on a best-effort override: record un-checkable items as `unclear` so handoff stays honest.
 
 ## Output format
 
