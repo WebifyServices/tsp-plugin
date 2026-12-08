@@ -6,6 +6,6 @@ If you found a bug or want to request a change, open an issue here. That's the f
 
 If you're proposing wording or behavior changes to a skill, an issue with the specific `tsp/skills/<name>/SKILL.md` lines and what should change is ideal. The skill contracts are deliberately harness-portable (no Claude-specific constructs in the tool contracts themselves), so suggestions that keep that portability are easiest to adopt.
 
-If you're porting these skills to another harness (Cursor, Codex, Cline), you don't need to change anything here. Read `tsp/docs/skill-behavior-spec.md`, which documents each skill as a contract any MCP-aware harness can re-implement against, and wire your harness's MCP client to the same endpoint with the same scoped token.
+If you're porting these skills to another harness (Grok Build, Codex, Cline), you don't need to change anything here. Read `tsp/docs/skill-behavior-spec.md`, which documents each skill as a contract any MCP-aware harness can re-implement against, and wire your harness's MCP client to the same endpoint with the same scoped token.
 
 Security issues should not go in a public issue. See [SECURITY.md](./SECURITY.md).

@@ -1,6 +1,6 @@
 # TSP plugin
 
-Tree-Structured Planning (TSP) is a canvas for planning software systems that coding agents can read from and write back to. This plugin installs in **Claude Code**, **Cursor**, and **Codex**. One package gives you the TSP skills, a `connect` command and a connection to the hosted TSP MCP server.
+Tree-Structured Planning (TSP) is a canvas for planning software systems that coding agents can read from and write back to. This plugin installs in **Claude Code**, **Grok Build** (previously Cursor), and **Codex**. One package gives you the TSP skills, a `connect` command and a connection to the hosted TSP MCP server.
 
 Install once, then your agent can author plans, implement off a node, record progress, reverse-map a diff to the nodes that govern it, and hand a session off when you stop. All three harnesses get the same skills against the same MCP server. Only the install step and how you invoke a skill change. The skill contracts are written to port to any MCP-aware harness (Cline and others re-implement against the same spec), so the three supported here are peers, not a primary plus ports.
 
@@ -10,7 +10,7 @@ The optional [TSP gateway](https://www.npmjs.com/package/@treestructuredplanning
 
 ## What you need first
 
-- One of [Claude Code](https://code.claude.com), [Cursor](https://cursor.com) (2.5 and later), or [Codex](https://developers.openai.com/codex), whichever you already use.
+- One of [Claude Code](https://code.claude.com), [Grok Build](https://grok.com/product/build), or [Codex](https://developers.openai.com/codex), whichever you already use.
 - A TSP account at [treestructuredplanning.com](https://treestructuredplanning.com). You sign in to TSP once, in your browser, and your harness's section below gives that step. No API keys or tokens to paste.
 
 ## Install
@@ -47,9 +47,7 @@ The token is stored and refreshed automatically.
 - **It needs authentication again.** Run `/mcp`, select the TSP server, and choose **Re-authenticate**.
 - **You use Claude Desktop or claude.ai.** The `/plugin` and `/mcp` commands are Claude Code's (terminal or IDE). In Claude Desktop or claude.ai, add `https://treestructuredplanning.com/mcp/` as a custom connector instead.
 
-### Cursor
-
-Cursor 2.5 and later.
+### Grok Build
 
 **Install the plugin.** Run `/add-plugin` and point it at `WebifyServices/tsp-plugin`. This brings in the TSP skills.
 
@@ -67,7 +65,7 @@ Cursor 2.5 and later.
 
 A bare `url` is enough. Don't add an `Authorization` header or a client id. A static auth block suppresses the automatic sign-in.
 
-**Sign in once.** Cursor shows the server as needing sign-in, opens your browser to authorize it, then stores and refreshes the token on its own. From a terminal, Cursor's CLI does the same:
+**Sign in once.** Grok Build shows the server as needing sign-in, opens your browser to authorize it, then stores and refreshes the token on its own. From a terminal, Grok Build's CLI does the same:
 
 ```bash
 agent mcp login tsp
@@ -75,12 +73,12 @@ agent mcp login tsp
 
 **Check it.**
 
-1. The TSP skills appear in Cursor's `/` skill menu. Cursor also applies them automatically when they're relevant.
-2. Ask Cursor to list your TSP plans. A plan list, even an empty one, means the read path is live.
+1. The TSP skills appear in Grok Build's `/` skill menu. Grok Build also applies them automatically when they're relevant.
+2. Ask Grok Build to list your TSP plans. A plan list, even an empty one, means the read path is live.
 
 **If something goes wrong.**
 
-- **Cursor sits on "needs login" without opening the browser.** Use the bridge form, which runs the sign-in itself:
+- **Grok Build sits on "needs login" without opening the browser.** Use the bridge form, which runs the sign-in itself:
 
 ```json
 {
@@ -125,7 +123,7 @@ args = ["-y", "mcp-remote", "https://treestructuredplanning.com/mcp/"]
 
 ## What you get
 
-These skills are each triggered by natural language or their slash form. However you connect, you get the same set wired to your plans. Only the way you reach them differs by harness (Claude Code's `/tsp:` commands, Cursor's `/` skill menu, Codex's `/skills`):
+These skills are each triggered by natural language or their slash form. However you connect, you get the same set wired to your plans. Only the way you reach them differs by harness (Claude Code's `/tsp:` commands, Grok Build's `/` skill menu, Codex's `/skills`):
 
 | Skill             | Trigger                                         | What it does                                                                                                                      |
 | ----------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -146,7 +144,7 @@ The MCP server has no filesystem access by design. Every skill that needs your c
 `/tsp:connect` is a command, not a skill your agent picks on its own: it runs only when you type it (its skill file sets `disable-model-invocation`). Run it in Claude Code inside the repository you want TSP to build in. Its whole source is [`tsp/skills/connect/SKILL.md`](./tsp/skills/connect/SKILL.md). It asks Claude to run one command, which you approve through your normal permission prompt:
 
 ```sh
-npx -y @treestructuredplanning/gateway@0.8.2 connect [folder]
+npx -y @treestructuredplanning/gateway@0.9.1 connect [folder]
 ```
 
 That is the published [TSP gateway](https://www.npmjs.com/package/@treestructuredplanning/gateway) package at a pinned version, and `connect` does the following:
@@ -173,7 +171,7 @@ Running it again is safe and quick: a working pairing, a registered folder and a
 To undo it, run:
 
 ```sh
-npx -y @treestructuredplanning/gateway@0.8.2 disconnect
+npx -y @treestructuredplanning/gateway@0.9.1 disconnect
 ```
 
 `disconnect` removes the login item and revokes the pairing in TSP (the machine disappears from Settings), then deletes the credential-store entry. Your registered folders stay in the config file; delete `~/.config/tsp-gateway` and `~/.local/state/tsp-gateway` too if you want no trace left.

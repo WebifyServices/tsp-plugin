@@ -2,7 +2,7 @@
 
 This document describes the TSP coding-agent skills as a contract
 that any MCP-aware harness can implement. The plugin in this repo
-ships that contract in Claude Code, Cursor, and Codex as equal
+ships that contract in Claude Code, Grok Build, and Codex as equal
 packagings; Cline and other MCP-aware harnesses can re-implement
 these skills without changing the underlying MCP tool contracts.
 
