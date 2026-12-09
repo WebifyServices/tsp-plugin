@@ -1,98 +1,62 @@
-# Worker session lifecycle
+# Worker sessions
 
-Before using TSP tools, obtain an application session for this individual worker.
-Call `tsp_session_register` (canonical `tsp_session_register`) with
-`payload={"name":"<short task name>"}`; use the name a Build prompt gives you,
-otherwise follow the `name` field's description. Keep
-its private `session_handle` and `resume_handle` in this worker's private runtime
-state. Independent workers register separately. A Build seed carries a single-use
-`claim`: pass it to register first. The response gives the attempt and brief
-coordinates. A launched agent’s subagents reuse its handle; they never register
-separately. A claim can be redeemed again only before the handle’s first use,
-to recover a lost response; that closes the earlier handle. The session handle is
-the attempt credential; caller-supplied attribution cannot substitute for it.
+Register each independent worker with `tsp_session_register`. Give it a short
+task name and include the credentials for any work it already holds. Use the
+claim from a Build or Verify prompt when one is supplied. Subagents helping in
+the same worker share its session.
 
-Include `session_handle` in the ordinary `payload` arguments of every subsequent
-tool, including explicit-plan calls and `tsp_context_get` / `tsp_context_set` /
-`tsp_context_clear`. Use the returned immutable `session_id` for public
-attribution. Never expose either private handle in plan fields, notes, logs,
-commits or public messages. Share a launched agent’s handle only with its own
-subagents.
+Save the private session and recovery handles returned at registration. Send the
+session handle with each tool call. Keep handles and work credentials out of
+plan fields, notes, logs, commits, and public messages.
 
-Renew using `tsp_session_renew` by the server-provided `renew_after` time. Before
-resuming after interruption or an expired lease, call `tsp_session_resume` with
-`payload={"resume_handle":"<private recovery handle>"}` and replace the active
-handle with the returned one. The previous active handle is fenced. Recovery
-credentials remain stable so a lost response can be retried; concurrent resumes
-replace one another, so only the last active lease remains valid.
+## Keep working after a break
 
-## Staying visible while you work
+Call `tsp_session_renew` by the time given in its response, usually about every
+two minutes. Renew before long commands and while waiting for tests or CI.
+Other planning calls leave the lease unchanged. Your live cursor goes quiet
+when the lease expires and reappears when you recover and make a planning call.
 
-Your live cursor shows on the canvas only while your lease is live. The lease
-lasts five minutes from the last register, renew or resume, and `renew_after`
-comes about two minutes after each of them. No other TSP call extends it:
-reading nodes or writing notes does not keep the lease alive. A worker launched
-from Build stays marked at its node while its launch is working, but once the
-lease lapses its cursor stops moving and its next call is refused.
+If the session handle expires, use `tsp_session_resume` with the recovery
+handle and use the new session handle it returns. To start with a fresh worker,
+present your work credentials at registration. You can rejoin once the
+earlier worker's lease has expired. If a person has continued the work with
+another agent, use the new prompt they provide. If sign-in itself expires,
+refresh your sign-in in the harness.
 
-So renew on a clock:
+## Choose which work a call belongs to
 
-- Renew about every two minutes for as long as the worker is working, including
-  long stretches of editing code, running tests or waiting on CI with no TSP
-  call in between. Renewing is cheap and claims no plan activity; where the
-  harness runs tool calls in parallel, send the renew beside your next local
-  command instead of spending a turn on it.
-- Renew right before a command that may run for minutes, so the full lease
-  covers it. When a command may outlast the lease, run it in the background and
-  keep renewing while it runs. If waiting on background work leaves the worker
-  without turns, set a timer or monitor that wakes it about every two minutes
-  and renew on each wake.
-- Never make `tsp_node_get` calls, session notes or other planning calls only to
-  stay visible. They do not extend the lease, and they move your cursor and
-  clutter the plan with activity that did not happen.
+Use `tsp_context_set` to select a default plan. You can select a different
+plan for one call without changing that default. Use `tsp_context_clear` to
+remove the default.
 
-If a call answers that the credential is invalid or expired, the lease lapsed:
-resume, then carry on. Your live cursor reappears at your next planning call. A
-hand-run worker that stops renewing, because it crashed or was cut off, leaves
-the canvas within five minutes of its last renewal, and at once when it closes.
-A worker launched from Build stays marked at its node while its launch is
-working.
+Use `tsp_work_begin` to declare what you are working on. Save the attempt ID and
+credential it returns. To rejoin that work from a fresh session, pass both to
+`tsp_work_begin`. When you already hold a person's claim, a declaration opens
+child work within that claim's permissions. If you start writing before
+declaring, TSP opens ad hoc work for the plan on the first write. Each renewal
+lists the work you started, declared or ad hoc, with its credential; save it to
+rejoin that work from a fresh session. When your session holds several
+attempts, specify which attempt each write is for. When reviewing work with
+Verify, use the Verify attempt ID to read its work reference and attach evidence.
 
-Use `tsp_context_set` to establish this worker's plan. Explicit selectors
-override the default for one call without changing it. Agents work on the plan
-itself. Never infer another worker's context from a shared OAuth token or
-transport connection.
+Record progress with `tsp_attempt_progress` and node results with
+`tsp_attempt_report` or `tsp_workflow_record_result`. Leave the node list
+blank when reporting a milestone for work you have already joined or declared.
+Finished work goes to In review for a person to accept. A Build agent cannot
+review or complete its own delivered work.
 
-A Build seed carries a claim for registration. A non-null `attempt` in the
-`tsp_session_register` response identifies a bound worker: omit `node_ids`
-on every `tsp_attempt_progress`, including the first milestone. A hand-run
-worker registered with `attempt=null` supplies all nodes it will work on in
-`node_ids` on its first progress only, opening its attempt. Supplied `node_ids`
-on a bound worker must equal the whole attempt scope as a set; a mismatch
-is refused with the bound nodes named.
-Record each node result with
-`tsp_workflow_record_result`, which records the attempt report and updates the
-node-status projection. Finished work enters In review for a person to accept.
-No report writes Complete. At worker shutdown, finish those reports and handoff notes,
-then call `tsp_session_close`. Do not close an application session merely because
-one skill invocation finishes if the same worker will continue using TSP.
-Transport disconnects do not close workers. An independent, explicitly closed worker requires a new registration. A launched
-agent whose credential is closed or whose handles are lost must stop and tell the
-person; never re-register. Continue issues a new claim and revokes the old agent. An invalid active handle calls for recovery;
-failed OAuth authentication calls for the harness's OAuth login/refresh flow.
-These are separate failures.
+Leave a handoff note and call `tsp_work_end` when you finish one piece of work.
+Call `tsp_session_close` when the worker is done using TSP. Closing the session
+ends its hold on all of its work.
 
-## Attempts and older plugins
+## Handle blockers and answers
 
-Execution belongs to attempts. Separate agents can work on the same node without
-waiting for a leaf owner. Continue gives the next agent a new epoch on the same
-attempt; the old credential cannot write through it.
+When an agent joins work or renews its session, it can see open blockers it
+has yet to respond to and any unread answers. Ask it to hold a blocker that
+still prevents progress. If it can proceed, ask it to decline the blocker
+and explain why. Open blockers stay with the work when you switch agents.
 
-Older plugins may still call `record_start`, `record_progress`, and `record_result`.
-These translate onto the caller's attempt without creating a second execution
-record. Current agents use `tsp_attempt_progress` and `tsp_workflow_record_result`
-with their session handle; no run id is needed. `agent_session_id` is accepted for
-old callers but does not authorize a write. A supplied `work_ref` must match the
-attempt's reference. No call creates a run record or claims a leaf.
-
-`tsp_attempt_report` also records acceptance checks and edge verdicts. Finished and not-needed reports move a leaf to In review; partial reports request In progress. Complete nodes stay Complete until a person reopens them, including when an agent starts again.
+An agent can wait on a question someone else raised. If the question already
+has an answer, it can read the answer and continue. Answers stay with the work
+while the agent is away. If you stopped the agent, resume it when you want it
+to continue.

@@ -14,9 +14,9 @@ agent — picks up from a coherent state. The canvas shows every write
 live.
 
 Closing the loop is required: record each worked node's result on the
-caller's attempt and leave one session note. The session handle authorizes
-these writes; no leaf claim or active-run lease needs to be released.
-Follow the worker lifecycle to close the application session at shutdown.
+attempt and leave one session note. When the worker holds several attempts,
+specify which attempt each result and note belongs to. Use `tsp_work_end`
+when you finish that work and close the worker session at shutdown.
 
 This skill is pure orchestration over MCP tools. It owns no backend
 files; `tsp_workflow_record_result` writes the attempt report and retained
@@ -40,9 +40,8 @@ Collected from session state (the skill asks once when ambiguous):
 - `session_handle`: the current worker's private credential, kept in runtime state.
 - `agent_session_id`: the immutable public session id returned by registration.
 - `plan_id`: from `tsp_context_get`.
-- Active node ids: nodes worked on within the attempt's scope with no terminal
-  result yet. If the credential is refused or superseded, stop and tell the
-  person; Continue issues the next agent a new epoch on this attempt.
+- Active node IDs from the work that still needs a result. If the work
+  credential was replaced, stop and ask the person for the current prompt.
 - A free-text summary, optional `next_steps`, `blockers`, and
   `local_context`.
 
@@ -83,13 +82,12 @@ The MCP server has no filesystem access. The harness:
    already landed is replayed (`replayed: true`), never recorded twice;
    a `CONFLICT` with `result_in_flight` means the first call is still
    landing, so wait a moment and retry the same call again.
-   The session handle routes the result to your attempt; do not pass
-   a run id or start a second reporting path.
-4. `tsp_session_note_create` once, covering all active node ids.
-5. Show the final summary plus the recommended next command.
-
-The full step-by-step and the extended blocking-condition table live
-in `../docs/skill-behavior-spec.md` under `handoff`.
+   Send your session handle and specify the attempt if you hold several.
+4. Call `tsp_session_note_create` once for the nodes you worked on. Specify the
+   attempt if you hold several.
+5. Call `tsp_work_end` if you have finished this work. Close the worker session
+   when you are done using TSP.
+6. Show the final summary and the next command if someone needs to continue.
 
 ## Report-result policy
 
@@ -139,3 +137,8 @@ results as soon as they land.
 The skill never creates, deletes, or restructures nodes.
 
 For explicit status changes, `tsp_node_set_status` (also accepted as `tsp.node.set_status` over MCP) uses the calling person’s `agents_set_status` work setting (off by default). A refusal means a person must allow it in work settings or set the status themselves. Build agents can never complete nodes in their Build lineage, regardless of settings: report and wait for a person.
+
+When joining or resuming work, read the open blockers and unread answers in
+the session response. Use `tsp_work_blocker` to hold a blocker that still
+prevents progress, or decline it with a reason. Use `tsp_decision_wait` to
+wait on a question someone else raised or read its answer.

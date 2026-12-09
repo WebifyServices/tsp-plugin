@@ -58,19 +58,24 @@ A Build a person started runs even when work it depends on isn't Complete:
 prepare lists that work in `incomplete_dependencies`, and the agent reports
 Blocked if it needs something that work should provide.
 
-State writes: a Build seed carries a claim for `tsp_session_register`; a
-non-null `attempt` in the response identifies a bound session. Omit `node_ids`
-on every `tsp_attempt_progress`, including the first milestone. For a hand-run
-session registered with `attempt=null`, pass all nodes it will work on in
-`node_ids` on its first progress only; this opens its attempt and appends a
-milestone. Supplied node ids on a bound session must equal its entire scope
-as a set; a mismatch is refused with the bound nodes named.
-`tsp_attempt_progress` appends milestones and
-`record_result` records each node’s report on the caller’s attempt and updates
+State writes: a Build seed carries a claim for `tsp_session_register`, which
+binds the session to the Build's attempt. A hand-run worker declares its work
+with `tsp_work_begin` and keeps the returned attempt ID and credential; passing
+both to `tsp_work_begin` from a fresh session rejoins that work. A write made
+before any declaration opens ad hoc work for the plan; `tsp_session_renew`
+lists every attempt the session started, with its credential. A session may hold
+attempts on several plans at once; when it holds more than one, each write
+names its attempt in `attempt_id`, and a write that names none is refused.
+Omit `node_ids` on `tsp_attempt_progress` for work the session already joined
+or declared. If supplied for an existing attempt, the IDs must match its full
+scope. `tsp_attempt_progress` appends milestones and
+`record_result` records each node’s report on the named attempt and updates
 the `Node.status` projection. Finished work enters In review for a person to
 accept. No report writes Complete. The session handle authorizes the write. No run
-id or exclusive leaf claim is needed. Close the application session at worker
-shutdown after reporting and leaving the session note.
+id or exclusive leaf claim is needed. Call `tsp_work_end` when one piece of work
+is finished, and close the application session at worker shutdown after
+reporting and leaving the session note; closing ends the session's hold on all
+of its work.
 
 ### `explain`
 

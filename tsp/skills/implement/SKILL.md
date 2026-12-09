@@ -29,7 +29,7 @@ TSP is the source of truth: stop when prepare routes `blocked` or
 - `tsp_attempt_report` — report several repositories using `locations`, each with
   `repository` (`host/owner/name` or remote URL), `branch`, `head_sha` and/or `pr_url`.
 - `tsp_session_renew` — renew every ~2 minutes while coding or testing
-  ([why](../../docs/application-sessions.md#staying-visible-while-you-work)).
+  ([worker sessions](../../docs/application-sessions.md#keep-working-after-a-break)).
 - `tsp_session_note_create` — exactly one per implementation session,
   after the last `record_result`, written as `handoff` writes it.
 
@@ -141,25 +141,27 @@ For blocked/needs_refinement, show the brief and missing prerequisites.
 
 ## State writes
 
-The session handle authorizes every write to the caller's attempt. A Build seed
-carries a claim; pass it to `tsp_session_register`. A non-null `attempt` in the
-response marks a bound session: stay inside its scope and omit `node_ids` on
-every progress call (any you pass must equal the whole scope as a set). A
-hand-run session (`attempt=null`) passes every node it will work on in
-`node_ids` on its first progress only, which opens its attempt. Milestones
-append to the attempt; `record_result` maps complete to finished, in_progress
-to partial, and blocked to blocked, then updates `Node.status` after the fenced
-report commits.
+Register with the claim from the Build prompt and keep the returned session
+handle. If you are starting work yourself, declare it with `tsp_work_begin`
+and save the returned credential. The first write opens ad hoc work when you
+have yet to declare or join work. If your session holds several attempts,
+specify which attempt each progress call, report, and session note belongs to.
+Leave the node list blank on milestone calls for work you have already joined
+or declared.
 
-A `complete` result reports finished work for a person: it commits In review,
-never Complete. Reports preserve Complete. Use returned `new_status` and reuse
-the idempotency key on retries. `tsp_node_set_status` permits explicit changes
-only when the person's `agents_set_status` setting allows them (off by default).
-A person can allow it in work settings or set status themselves. Build agents
-never complete their own lineage's work, regardless of settings: report and wait.
-
-Attempts overlap without locking nodes. Continue fences the old agent. Finish with one session note, then
-follow the worker lifecycle when the worker shuts down.
+Record finished work for a person to accept in In review. Reports preserve
+Complete. Use the returned status and reuse the same key if you retry a report.
+A Build agent reports its own work and leaves judgment and completion to a
+person or an independent agent.
 
 Read the dependency diff before calling `tsp.node.answer_dependency_check`.
 Prefer `updated` with an edit. A person decides the proposal.
+
+When joining or resuming work, read the open blockers and unread answers in
+the session response. Use `tsp_work_blocker` to hold a blocker that still
+prevents progress, or decline it with a reason. Use `tsp_decision_wait` to
+wait on a question someone else raised or read its answer.
+
+Attempts overlap without locking nodes. Continue fences the old agent. Finish
+with one session note. Use `tsp_work_end` when that work is done and
+`tsp_session_close` when the worker shuts down.
