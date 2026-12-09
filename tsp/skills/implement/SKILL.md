@@ -7,8 +7,8 @@ description: Turn a TSP node into shipped code using tsp_implement_prepare for r
 
 First follow [Worker lifecycle](../../docs/application-sessions.md).
 
-TSP is the source of truth: stop when the plan says the node is blocked
-or under-refined. The skill assumes only the MCP server's tools.
+TSP is the source of truth: stop when prepare routes `blocked` or
+`needs_refinement`. The skill assumes only the MCP server's tools.
 
 ## Inputs
 
@@ -43,7 +43,6 @@ per leaf so each leaf gets its own brief and routing pass.
    - If no plan_id passed and no context set, ask the user once and
      call tsp_context_set so subsequent reads use it.
 2. tsp_implement_prepare(node_id=<node>, include_subtree=true)
-   # plan_id is optional everywhere once tsp_context_set has run.
 3. For a bound Build, report every completed_leaf_ids entry on the same
    attempt before acting on routing. Call tsp_workflow_record_result with
    node_id, agent_session_id, result_status="complete", and
@@ -107,8 +106,7 @@ For each leaf in leaf_queue (in order):
 After you report the last leaf finished, re-run `tsp_implement_prepare` on the
 parent node. For a bound Build, account for any newly completed leaf IDs
 that you have not already reported. Report on the parent only when it is
-inside your attempt scope;
-otherwise leave the parent rollup to the plan and summarize the leaf results.
+inside your scope. Otherwise summarize leaf results and leave the rollup to TSP.
 For an in-scope parent, decide:
   - If parent acceptance criteria are now satisfied:
       tsp_workflow_record_result(node_id=<parent>, result_status="complete", ...).
@@ -121,14 +119,13 @@ Then step 5 of the atomic flow, once for the whole run.
 ## Blocking conditions
 
 - Routing `blocked`: render the blockers (ids, titles, statuses) and stop; start nothing.
+- `incomplete_dependencies`: follow the brief's Incomplete Dependencies section.
 - Routing `needs_refinement`: show the missing prerequisites; recommend plan-side refinement first.
-- A large subtree is not a blocker: work every leaf in `leaf_queue` in order. If your session ends early, Continue picks up the leaves not yet reported.
+- A large subtree is not a blocker: work every leaf in `leaf_queue` in order. Continue picks up unreported leaves.
 - Atomic node with sparse code refs: proceed, flag lower confidence, and search the repo for likely files.
 - A leaf without acceptance criteria (`advisories` lists `acceptance_criteria`, and the brief says so): build it from its intent and scope, send `acceptance_results` empty, and say in the summary how you judged it done.
 
 ## Output format
-
-Return a short report:
 
 ```text
 ✅ atomic_single_pass reported — In review
@@ -139,7 +136,7 @@ Return a short report:
    next: <one-line summary or "—">
 ```
 
-For non-atomic work, summarize each leaf and the final parent status.
+Summarize each leaf and the parent status for non-atomic work.
 For blocked/needs_refinement, show the brief and missing prerequisites.
 
 ## State writes
@@ -161,6 +158,8 @@ only when the person's `agents_set_status` setting allows them (off by default).
 A person can allow it in work settings or set status themselves. Build agents
 never complete their own lineage's work, regardless of settings: report and wait.
 
-Attempts can overlap; none holds a node. Continue
-advances the epoch and fences the old agent. Finish with one session note, then
+Attempts overlap without locking nodes. Continue fences the old agent. Finish with one session note, then
 follow the worker lifecycle when the worker shuts down.
+
+Read the dependency diff before calling `tsp.node.answer_dependency_check`.
+Prefer `updated` with an edit. A person decides the proposal.

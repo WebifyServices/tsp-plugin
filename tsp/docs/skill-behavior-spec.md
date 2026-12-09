@@ -54,6 +54,10 @@ Blocking conditions: routing returns `blocked` (show blockers, exit) or
 `needs_refinement` (show missing prerequisites, exit). A subtree of any size
 is worked leaf by leaf; Continue picks up what a stopped session left.
 
+A Build a person started runs even when work it depends on isn't Complete:
+prepare lists that work in `incomplete_dependencies`, and the agent reports
+Blocked if it needs something that work should provide.
+
 State writes: a Build seed carries a claim for `tsp_session_register`; a
 non-null `attempt` in the response identifies a bound session. Omit `node_ids`
 on every `tsp_attempt_progress`, including the first milestone. For a hand-run
