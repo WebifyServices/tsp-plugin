@@ -136,6 +136,7 @@ These skills are each triggered by natural language or their slash form. However
 | `impact`          | `/tsp:impact <path>`                            | Reverse-map a file or diff to the nodes that govern it, before a refactor or review.                                              |
 | `debug`           | `/tsp:debug <stack-trace>`                      | From an error or failing test, identify which nodes likely govern the failing path.                                               |
 | `handoff`         | `/tsp:handoff`, "wrap up"                       | Close a session: write status, touched files, blockers, and next steps back to the canvas.                                        |
+| `verify`          | `/tsp:verify`, Verify on the canvas             | Check finished work against each acceptance criterion and attach evidence for each verdict.                                       |
 
 The MCP server has no filesystem access by design. Every skill that needs your code reads it locally inside your agent and ships only bounded snippets to the server, which returns structured results the harness renders.
 
