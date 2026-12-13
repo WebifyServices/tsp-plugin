@@ -1,16 +1,16 @@
 # TSP plugin
 
-Tree-Structured Planning (TSP) is a canvas for planning software systems that coding agents can read from and write back to. This plugin installs in **Claude Code**, **Grok Build** (previously Cursor), and **Codex**. One package gives you the TSP skills and a connection to the hosted TSP MCP server.
+Tree-Structured Planning (TSP) is a canvas for planning software systems that coding agents can read from and write back to. This plugin installs in **Claude Code**, **Grok Build** (previously Cursor), **Codex**, and **Antigravity**. One package gives you the TSP skills and a connection to the hosted TSP MCP server.
 
-Install once, then your agent can author plans, implement off a node, record progress, reverse-map a diff to the nodes that govern it, and hand a session off when you stop. All three harnesses get the same skills against the same MCP server. Only the install step and how you invoke a skill change. The skill contracts are written to port to any MCP-aware harness (Cline and others re-implement against the same spec), so the three supported here are peers, not a primary plus ports.
+Install once, then your agent can author plans, implement off a node, record progress, reverse-map a diff to the nodes that govern it, and hand a session off when you stop. All four harnesses get the same skills against the same MCP server. Only the install step and how you invoke a skill change. The skill contracts are written to port to any MCP-aware harness (Cline and others re-implement against the same spec), so the four supported here are peers, not a primary plus ports.
 
 > This repository is a published mirror, updated on each release, so the skills and manifests here are generated, not hand-edited. See [CONTRIBUTING](./CONTRIBUTING.md) before opening a PR.
 
-The optional [TSP gateway](https://www.npmjs.com/package/@treestructuredplanning/gateway) lets the canvas launch, stop, and resume Claude Code and Codex sessions on a paired computer. [Build on your machine](https://treestructuredplanning.com/docs/build-with-your-agent/build-on-your-machine) shows how to set it up. Keep the plugin installed for the launched agent’s TSP tools. The gateway never changes your harness permissions and never answers approval prompts.
+The optional [TSP gateway](https://www.npmjs.com/package/@treestructuredplanning/gateway) lets the canvas launch, stop, and resume Claude Code, Codex, Grok Build, and Antigravity sessions on a paired computer. [Build on your machine](https://treestructuredplanning.com/docs/build-with-your-agent/build-on-your-machine) shows how to set it up. Keep the plugin installed for the launched agent’s TSP tools. The gateway never changes your harness permissions and never answers approval prompts.
 
 ## What you need first
 
-- One of [Claude Code](https://code.claude.com), [Grok Build](https://grok.com/product/build), or [Codex](https://developers.openai.com/codex), whichever you already use.
+- One of [Claude Code](https://code.claude.com), [Grok Build](https://grok.com/product/build), [Codex](https://developers.openai.com/codex), or [Antigravity](https://antigravity.google), whichever you already use.
 - A TSP account at [treestructuredplanning.com](https://treestructuredplanning.com). You sign in to TSP once, in your browser, and your harness's section below gives that step. No API keys or tokens to paste.
 
 ## Install
@@ -121,9 +121,32 @@ command = "npx"
 args = ["-y", "mcp-remote", "https://treestructuredplanning.com/mcp/"]
 ```
 
+### Antigravity
+
+**Install the plugin:**
+
+```bash
+agy plugin install https://github.com/WebifyServices/tsp-plugin
+```
+
+This brings in the TSP skills and the TSP server, so don't also add a standalone `tsp` server with `agy mcp add`.
+
+**Sign in once.** Open `agy`, run `/plugin`, expand `tsp` under **Installed**, and choose **Sign in** to approve in your browser (OAuth 2.1 + PKCE). The token is stored and refreshed automatically.
+
+**Check it.**
+
+1. `agy plugin list` shows `tsp` enabled with its skills and MCP server.
+2. `/skills` lists the TSP skills.
+3. Ask Antigravity to list your TSP plans. A plan list, even an empty one, means the read path is live.
+
+**If something goes wrong.**
+
+- **It needs authentication again.** Run `/mcp`, select `tsp`, and choose **Authenticate** (or open `/plugin`, expand `tsp` under **Installed**, and choose **Sign in**).
+- **You want TSP's tools without the plugin.** Add the server with `agy mcp add --type http tsp https://treestructuredplanning.com/mcp/`, then open `agy` and approve sign-in in your browser.
+
 ## What you get
 
-These skills are each triggered by natural language or their slash form. However you connect, you get the same set wired to your plans. Only the way you reach them differs by harness (Claude Code's `/tsp:` commands, Grok Build's `/` skill menu, Codex's `/skills`):
+These skills are each triggered by natural language or their slash form. However you connect, you get the same set wired to your plans. Only the way you reach them differs by harness (Claude Code's `/tsp:` commands, Grok Build's `/` skill menu, Codex's `/skills`, Antigravity's `/skills` and `/<skill>`):
 
 | Skill             | Trigger                                         | What it does                                                                                                                      |
 | ----------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
