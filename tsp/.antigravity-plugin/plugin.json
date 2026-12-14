@@ -2,7 +2,7 @@
 	"$schema": "https://antigravity.google/schemas/v1/plugin.json",
 	"name": "tsp",
 	"displayName": "Tree-Structured Planning",
-	"version": "0.21.0",
+	"version": "0.21.1",
 	"description": "Tree-Structured Planning integration for coding agents. Read TSP plans, route implementation work, record progress back to the canvas, and reverse-map code to governing nodes. Learn more at https://treestructuredplanning.com.",
 	"logo": "assets/tsp-icon-512.png",
 	"suggestedPrompts": [

@@ -6,7 +6,7 @@ Install once, then your agent can author plans, implement off a node, record pro
 
 > This repository is a published mirror, updated on each release, so the skills and manifests here are generated, not hand-edited. See [CONTRIBUTING](./CONTRIBUTING.md) before opening a PR.
 
-The optional [TSP gateway](https://www.npmjs.com/package/@treestructuredplanning/gateway) lets the canvas launch, stop, and resume Claude Code, Codex, Grok Build, and Antigravity sessions on a paired computer. [Build on your machine](https://treestructuredplanning.com/docs/build-with-your-agent/build-on-your-machine) shows how to set it up. Keep the plugin installed for the launched agent’s TSP tools. The gateway never changes your harness permissions and never answers approval prompts.
+The optional [TSP gateway](https://www.npmjs.com/package/@treestructuredplanning/gateway) lets the canvas launch, stop, and resume Claude Code, Codex, Grok Build, and Antigravity sessions on a paired computer. [Build on your machine](https://treestructuredplanning.com/docs/build-with-your-agent/build-on-your-machine) shows how to set it up. Keep the plugin installed for the launched agent’s TSP tools. The gateway never changes your harness permissions. It answers an approval prompt only when you answer it in TSP, except for the launched agent’s calls to TSP’s own tools.
 
 ## What you need first
 
