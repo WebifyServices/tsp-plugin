@@ -37,11 +37,10 @@ operation from this skill.
 
 Collected from session state (the skill asks once when ambiguous):
 
-- `session_handle`: the current worker's private credential, kept in runtime state.
-- `agent_session_id`: the immutable public session id returned by registration.
+- `agent_id`: the agent ID returned by registration.
 - `plan_id`: from `tsp_context_get`.
-- Active node IDs from the work that still needs a result. If the work
-  credential was replaced, stop and ask the person for the current prompt.
+- Active node IDs from the work that still needs a result. If the work has
+  moved on to another agent, stop and tell the person.
 - A free-text summary, optional `next_steps`, `blockers`, and
   `local_context`.
 
@@ -82,7 +81,7 @@ The MCP server has no filesystem access. The harness:
    already landed is replayed (`replayed: true`), never recorded twice;
    a `CONFLICT` with `result_in_flight` means the first call is still
    landing, so wait a moment and retry the same call again.
-   Send your session handle and specify the attempt if you hold several.
+   Send your agent ID and specify the attempt if you hold several.
 4. Call `tsp_session_note_create` once for the nodes you worked on. Specify the
    attempt if you hold several.
 5. Call `tsp_work_end` if you have finished this work. Close the worker session
@@ -109,7 +108,7 @@ it.
 ```text
 🤝 Handoff complete
    plan: <plan_id>
-   session: <agent_session_id>
+   agent: <agent_id>
    nodes recorded:
      🔎 <node_id> — in_review
      🟡 <node_id> — in_progress

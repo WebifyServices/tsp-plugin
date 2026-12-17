@@ -1,22 +1,19 @@
 ---
 name: implement
-description: Turn a TSP node into shipped code using tsp_implement_prepare for routing and the workflow-write tools for loop closure. Triggers on "implement <node-id>", "/tsp:implement", or any request to ship the work governed by a TSP node.
+description: Implement a TSP node and report the result. Use for "implement <node-id>" or "/tsp:implement".
 ---
 
 # tsp:implement
 
 First follow [Worker lifecycle](../../docs/application-sessions.md).
 
-TSP is the source of truth: stop when prepare routes `blocked` or
-`needs_refinement`. The skill assumes only the MCP server's tools.
+TSP is the source of truth. Stop on `blocked` or `needs_refinement`.
 
 ## Inputs
 
-- `node_id`: the TSP node id to implement (required).
-- `plan_id`: optional; defaults to the session's
-  prior `tsp_context_set` value.
-- `agent_session_id`: a stable id for this implementation session (the
-  harness generates one if not supplied; reuse it across the loop).
+- `node_id`: required TSP node.
+- `plan_id`: defaults to the plan set with `tsp_context_set`.
+- `agent_id`: use the ID from registration on every call.
 
 ## Required MCP tools
 
@@ -33,9 +30,6 @@ TSP is the source of truth: stop when prepare routes `blocked` or
 - `tsp_session_note_create` — exactly one per implementation session,
   after the last `record_result`, written as `handoff` writes it.
 
-For non-atomic nodes the skill calls `tsp_implement_prepare` again
-per leaf so each leaf gets its own brief and routing pass.
-
 ## Tool sequence
 
 ```text
@@ -45,7 +39,7 @@ per leaf so each leaf gets its own brief and routing pass.
 2. tsp_implement_prepare(node_id=<node>, include_subtree=true)
 3. For a bound Build, report every completed_leaf_ids entry on the same
    attempt before acting on routing. Call tsp_workflow_record_result with
-   node_id, agent_session_id, result_status="complete", and
+   node_id, agent_id, result_status="complete", and
    summary="Already complete." Omit files, checks, and tests. Use a stable
    key for that leaf on this attempt. Hand-run sessions use the IDs to summarize.
 4. Branch on routing:
@@ -57,32 +51,32 @@ per leaf so each leaf gets its own brief and routing pass.
    - subtree_sequential_leaves -> run the non-atomic flow.
 ```
 
+For each leaf, follow the code check guidance in its `tsp_implement_prepare` brief when present.
+
 ### Atomic flow
 
 ```text
-1. Keep the prepare brief in session context; the TSP node is the plan artifact.
+1. Keep the brief in context.
    Report milestones with tsp_attempt_progress(milestone=<short line>,
                                                idempotency_key=<fresh key>).
    Pass node_ids only as State writes says.
 2. Read referenced files; make edits using harness tools.
 3. Run tests covering the change.
 4. tsp_workflow_record_result(
-     node_id=<node>, agent_session_id=<session>,
+     node_id=<node>, agent_id=<agent>,
      result_status="complete" if AC satisfied and tests pass else
                    "in_progress" or "blocked",
      summary=<one-paragraph summary>,
      touched_files=<edited paths>,
-     acceptance_results=[{criterion_id: "ac-1", status: ...}, ...],
+     acceptance_results=[{criterion_id: <returned_id>, status: ...}, ...],
      tests_run=<test ids or commands>,
      blockers=<external blockers>,
      next_steps=<follow-ups for the next session>,
    )
-   # acceptance_results link by the stable criterion_id (ac-1,
-   # ac-2, …) shown alongside acceptance_criteria on reads — never
-   # re-type criterion text. new_status is the committed status;
-   # transition_note explains implicit transitions. Retroactive
-   # recording needs only this one call.
-5. tsp_session_note_create(agent_session_id=<session>, node_ids=<every
+   # Use returned criterion IDs, never criterion text or positions.
+   # Read the committed status in new_status and the explanation in transition_note.
+   # Use this call to report work you already did.
+5. tsp_session_note_create(agent_id=<agent>, node_ids=<every
    node recorded>, ...) once, after record_result: the note `handoff`
    step 4 defines (../handoff/SKILL.md, ../../docs/skill-behavior-spec.md):
    what was done, decisions taken with the person, what is next.
@@ -101,12 +95,11 @@ For each leaf in leaf_queue (in order):
        milestone=<short line>, idempotency_key=<fresh key>).
      Pass node_ids only as State writes says.
   4. Implement the leaf locally; run leaf-relevant tests.
-  5. tsp_workflow_record_result(node_id=<leaf>, agent_session_id=<session>, ...).
+  5. tsp_workflow_record_result(node_id=<leaf>, agent_id=<agent>, ...).
 
-After you report the last leaf finished, re-run `tsp_implement_prepare` on the
-parent node. For a bound Build, account for any newly completed leaf IDs
-that you have not already reported. Report on the parent only when it is
-inside your scope. Otherwise summarize leaf results and leave the rollup to TSP.
+After the last leaf, rerun `tsp_implement_prepare` on the parent. For a bound
+Build, report any newly completed leaves still unreported. Report on the parent
+only when it is inside your scope. Otherwise summarize leaf results and leave the rollup to TSP.
 For an in-scope parent, decide:
   - If parent acceptance criteria are now satisfied:
       tsp_workflow_record_result(node_id=<parent>, result_status="complete", ...).
@@ -121,9 +114,9 @@ Then step 5 of the atomic flow, once for the whole run.
 - Routing `blocked`: render the blockers (ids, titles, statuses) and stop; start nothing.
 - `incomplete_dependencies`: follow the brief's Incomplete Dependencies section.
 - Routing `needs_refinement`: show the missing prerequisites; recommend plan-side refinement first.
-- A large subtree is not a blocker: work every leaf in `leaf_queue` in order. Continue picks up unreported leaves.
+- Work through `leaf_queue` in order. On Continue, check which leaves still need reports.
 - Atomic node with sparse code refs: proceed, flag lower confidence, and search the repo for likely files.
-- A leaf without acceptance criteria (`advisories` lists `acceptance_criteria`, and the brief says so): build it from its intent and scope, send `acceptance_results` empty, and say in the summary how you judged it done.
+- Without acceptance criteria, build from its intent and scope, send `acceptance_results` empty, and say in the summary how you judged it done.
 
 ## Output format
 
@@ -141,9 +134,8 @@ For blocked/needs_refinement, show the brief and missing prerequisites.
 
 ## State writes
 
-Register with the claim from the Build prompt and keep the returned session
-handle. If you are starting work yourself, declare it with `tsp_work_begin`
-and save the returned credential. The first write opens ad hoc work when you
+Use the Build attempt in `attempts`. If starting work yourself, declare it
+with `tsp_work_begin` and save the returned `attempt_id`. The first write opens ad hoc work when you
 have yet to declare or join work. If your session holds several attempts,
 specify which attempt each progress call, report, and session note belongs to.
 Leave the node list blank on milestone calls for work you have already joined

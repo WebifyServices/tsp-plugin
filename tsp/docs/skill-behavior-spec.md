@@ -25,8 +25,8 @@ For the canonical living source for each skill, see
 - Agents work on the plan itself, and every skill below reads and writes
   that one plan.
 - Every worker follows [Worker session lifecycle](./application-sessions.md):
-  register independently, pass the active handle in ordinary tool payloads,
-  renew or resume its lease, and close at worker shutdown. Workers sharing
+  register independently, send `agent_id` on later calls, renew even after
+  a lapse and close at shutdown. Workers sharing
   OAuth credentials retain independent defaults across transport reconnections.
   Renewal, not planning activity, keeps a worker's lease and live cursor: a
   skill that spends minutes in local code or tests renews about every two
@@ -58,21 +58,19 @@ A Build a person started runs even when work it depends on isn't Complete:
 prepare lists that work in `incomplete_dependencies`, and the agent reports
 Blocked if it needs something that work should provide.
 
-State writes: a Build seed carries a claim for `tsp_session_register`, which
-binds the session to the Build's attempt. A hand-run worker declares its work
-with `tsp_work_begin` and keeps the returned attempt ID and credential; passing
-both to `tsp_work_begin` from a fresh session rejoins that work. A write made
-before any declaration opens ad hoc work for the plan; `tsp_session_renew`
-lists every attempt the session started, with its credential. A session may hold
-attempts on several plans at once; when it holds more than one, each write
-names its attempt in `attempt_id`, and a write that names none is refused.
+Register with a short name and add `start_id` only for a copied prompt.
+A launch uses its own sign-in. If it is missing, report that and stop.
+Send the returned `agent_id` on later calls. Check `attempts` after registration
+and renewal. Stop if your work moved on. To continue self-declared work
+with `tsp_work_begin`, supply its `attempt_id` and your `agent_id`.
+Name the attempt on each write when holding several.
+
 Omit `node_ids` on `tsp_attempt_progress` for work the session already joined
 or declared. If supplied for an existing attempt, the IDs must match its full
 scope. `tsp_attempt_progress` appends milestones and
 `record_result` records each node’s report on the named attempt and updates
 the `Node.status` projection. Finished work enters In review for a person to
-accept. No report writes Complete. The session handle authorizes the write. No run
-id or exclusive leaf claim is needed. Call `tsp_work_end` when one piece of work
+accept. No report writes Complete. Call `tsp_work_end` when one piece of work
 is finished, and close the application session at worker shutdown after
 reporting and leaving the session note; closing ends the session's hold on all
 of its work.
@@ -186,8 +184,8 @@ Tool sequence (detailed):
    next steps.
 3. For each active node:
     1. Judge each acceptance criterion locally against the session's artifacts (diff, tests run, files read): `satisfied` / `missing` / `unclear` / `contradicted`, bound by meaning rather than vocabulary; removed diff lines never count as `satisfied` evidence. Compose `acceptance_results` entries directly as `{criterion_id, status, note}` — positional `criterion_id` (`ac-1`, `ac-2`, …), a short evidence string in `note`, never re-typed criterion text (the server resolves the id to the canonical wording).
-    2. `tsp_workflow_record_result(node_id, session_handle, idempotency_key, result_status, summary, touched_files, acceptance_results, tests_run, blockers, next_steps)` — mint `idempotency_key` once per result and resend it on retry (a recorded key replays, never records twice; `result_in_flight` means the first call is still landing, so retry the same call shortly); the response's `new_status` is what the status rules actually committed; `transition_note` states any implicit transition and `incomplete_dependencies` names blocking node ids. The session handle routes this result to the caller's attempt; no run id or prior `record_start` is needed.
-4. `tsp_session_note_create(plan_id?, agent_session_id, node_ids, summary, next_steps, blockers, local_context)` — one note covering the whole session and every active node id. The note says what was done and the decisions taken with the person (`summary`), and what is next (`next_steps`, `blockers`). `implement` closes with this same note, once, after its last `record_result`.
+    2. `tsp_workflow_record_result(node_id, agent_id, idempotency_key, result_status, summary, touched_files, acceptance_results, tests_run, blockers, next_steps)` — mint `idempotency_key` once per result and resend it on retry (a recorded key replays, never records twice; `result_in_flight` means the first call is still landing, so retry the same call shortly); the response's `new_status` is what the status rules actually committed; `transition_note` states any implicit transition and `incomplete_dependencies` names blocking node ids. Specify `attempt_id` if you hold several attempts.
+4. `tsp_session_note_create(plan_id?, agent_id, node_ids, summary, next_steps, blockers, local_context)` — one note covering the whole session and every active node id. The note says what was done and the decisions taken with the person (`summary`), and what is next (`next_steps`, `blockers`). `implement` closes with this same note, once, after its last `record_result`.
 5. Show the final handoff summary plus the recommended next command.
 
 Extended blocking conditions:
@@ -195,7 +193,7 @@ Extended blocking conditions:
 | Condition                                                  | Behavior                                                                                              |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Multiple active nodes                                      | Loop `record_result` per node; one `session_note.create` covers all of them.                          |
-| The attempt credential is refused or superseded            | Stop and tell the person; Continue gives the next agent a new epoch on the same attempt.              |
+| The work has moved on                                      | Stop and tell the person. Continue opens a new start on the same attempt.                             |
 | `record_result` fails for one node                         | Continue with the others; surface the failed node id in the summary so the user can retry manually.   |
 | Acceptance criteria not judgeable (no diff/tests to weigh) | Record from harness checks alone; note the limitation in the session note's `local_context`.          |
 | No active nodes touched this session                       | Skip per-node `record_result`; still create a session note so the canvas captures the session intent. |

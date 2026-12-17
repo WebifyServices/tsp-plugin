@@ -1,43 +1,34 @@
 # Worker sessions
 
-Register each independent worker with `tsp_session_register`. Give it a short
-task name and include the credentials for any work it already holds. Use the
-claim from a Build or Verify prompt when one is supplied. Subagents helping in
-the same worker share its session.
+Register once with `tsp_session_register`. Give a short task `name`. Include
+`start_id` only when a copied prompt supplies it. For a TSP launch, use only
+`tsp-launch` tools and send the name alone. If the launch sign-in is missing
+or your assignment is absent, tell the person and stop. Never switch to the
+ordinary plugin connection.
 
-Save the private session and recovery handles returned at registration. Send the
-session handle with each tool call. Keep handles and work credentials out of
-plan fields, notes, logs, commits, and public messages.
+Registration returns `agent_id`, your name, `renew_after`, `expires_at` and
+the `attempts` you hold. Send that `agent_id` on every later call. Helpers on
+the same task share it. Independent agents register separately.
 
 ## Keep working after a break
 
-Call `tsp_session_renew` by the time given in its response, usually about every
-two minutes. Renew before long commands and while waiting for tests or CI.
-Other planning calls leave the lease unchanged. Your live cursor goes quiet
-when the lease expires and reappears when you recover and make a planning call.
-
-If the session handle expires, use `tsp_session_resume` with the recovery
-handle and use the new session handle it returns. To start with a fresh worker,
-present your work credentials at registration. You can rejoin once the
-earlier worker's lease has expired. If a person has continued the work with
-another agent, use the new prompt they provide. If sign-in itself expires,
-refresh your sign-in in the harness.
+Call `tsp_session_renew` with just `agent_id` by `renew_after`, including
+during tests and waits. Other calls leave the deadline unchanged. After a
+lapse, renew the same way to recover your default plan and remaining work.
+Check the returned name, deadlines and `attempts` again. If the person stopped
+or replaced you, stop work and tell them. Renewal cannot take it back.
 
 ## Choose which work a call belongs to
 
-Use `tsp_context_set` to select a default plan. You can select a different
-plan for one call without changing that default. Use `tsp_context_clear` to
-remove the default.
+Use `tsp_context_set` to select a default plan, override it for one call with
+`plan_id`, or clear it with `tsp_context_clear`.
 
-Use `tsp_work_begin` to declare what you are working on. Save the attempt ID and
-credential it returns. To rejoin that work from a fresh session, pass both to
-`tsp_work_begin`. When you already hold a person's claim, a declaration opens
-child work within that claim's permissions. If you start writing before
-declaring, TSP opens ad hoc work for the plan on the first write. Each renewal
-lists the work you started, declared or ad hoc, with its credential; save it to
-rejoin that work from a fresh session. When your session holds several
-attempts, specify which attempt each write is for. When reviewing work with
-Verify, use the Verify attempt ID to read its work reference and attach evidence.
+For work you start yourself, call `tsp_work_begin` with kind and subject.
+Save its `attempt_id`. A first write without a declaration opens ad hoc work.
+To continue work another agent declared, once it has let go or lapsed, call
+`tsp_work_begin` with only your `agent_id` and that `attempt_id`.
+When holding several attempts, specify `attempt_id` on each write. For Verify,
+use its attempt for both the work reference and evidence.
 
 Record progress with `tsp_attempt_progress` and node results with
 `tsp_attempt_report` or `tsp_workflow_record_result`. Leave the node list
@@ -46,7 +37,7 @@ Finished work goes to In review for a person to accept. A Build agent cannot
 review or complete its own delivered work.
 
 Leave a handoff note and call `tsp_work_end` when you finish one piece of work.
-Call `tsp_session_close` when the worker is done using TSP. Closing the session
+Call `tsp_session_close` with only `agent_id` when the worker is done using TSP. Closing the session
 ends its hold on all of its work.
 
 ## Handle blockers and answers
