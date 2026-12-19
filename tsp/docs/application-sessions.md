@@ -7,8 +7,8 @@ or your assignment is absent, tell the person and stop. Never switch to the
 ordinary plugin connection.
 
 Registration returns `agent_id`, your name, `renew_after`, `expires_at` and
-the `attempts` you hold. Send that `agent_id` on every later call. Helpers on
-the same task share it. Independent agents register separately.
+the `attempts` you hold. Send that `agent_id` on every later call. Each Swarm helper registers under the parent start for its own agent_id. Never pass yours.
+Send `parent_start`, `child_node_id` and `foundation` with the helper’s name.
 
 ## Keep working after a break
 
@@ -30,15 +30,21 @@ To continue work another agent declared, once it has let go or lapsed, call
 When holding several attempts, specify `attempt_id` on each write. For Verify,
 use its attempt for both the work reference and evidence.
 
-Record progress with `tsp_attempt_progress` and node results with
-`tsp_attempt_report` or `tsp_workflow_record_result`. Leave the node list
-blank when reporting a milestone for work you have already joined or declared.
-Finished work goes to In review for a person to accept. A Build agent cannot
-review or complete its own delivered work.
+For Build, follow [implement](../skills/implement/SKILL.md). Send proof with
+`tsp_attempt_progress`. Omit `node_ids` on joined work. Send one
+`tsp_attempt_report` per prepared leaf. Leave unfinished work open for Resume.
+A person reviews finished work.
 
-Leave a handoff note and call `tsp_work_end` when you finish one piece of work.
+For hand-run work, send `tsp_workflow_record_result` per node.
+Leave one handoff note. Call `tsp_work_end` when that work ends.
 Call `tsp_session_close` with only `agent_id` when the worker is done using TSP. Closing the session
 ends its hold on all of its work.
+
+## Check a changed dependency
+
+Read the change with `tsp_node_get`. Use its `upstream_revision` when
+answering with `tsp_node_answer_dependency_check`. Choose `still_fits`
+only after checking the contract.
 
 ## Handle blockers and answers
 

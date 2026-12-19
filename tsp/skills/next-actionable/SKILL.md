@@ -1,6 +1,6 @@
 ---
 name: next-actionable
-description: Recommend the next TSP node to work on, ranked by downstream critical path and dependency readiness. Triggers on "next", "/tsp:next-actionable", "what should I work on", "what's the next thing to ship", or queue/todo questions about the plan.
+description: Recommend the next TSP node to work on, ranked by downstream critical path. Triggers on "next", "/tsp:next-actionable", "what should I work on", "what's the next thing to ship", or queue/todo questions about the plan.
 ---
 
 # tsp:next-actionable
@@ -15,11 +15,9 @@ O(V+E) server-side; never returns the whole plan in one shot.
 ## Capability
 
 `next-actionable` — list the top N atomic leaves a session can start
-right now (every predecessor satisfies the plan’s dependency gate, and status is
-not complete/in_review/blocked),
-ranked by how much work they unlock downstream. Returns one primary
-recommendation plus alternates. The gate defaults to Complete; a plan set to
-`at_in_review` also treats In review predecessors as satisfied.
+now. Unfinished providers supply contract terms, even if delivery status
+reads Blocked. Complete and In review nodes stay out. Rank by downstream
+work unlocked and return one recommendation plus alternates.
 
 ## Inputs
 
@@ -89,7 +87,6 @@ Excluded counts:
   - in_review: <n>
   - in_progress: <n>
   - non_atomic: <n>
-  - has_incomplete_predecessor: <n>
   - workstream_mismatch: <n>
 ```
 

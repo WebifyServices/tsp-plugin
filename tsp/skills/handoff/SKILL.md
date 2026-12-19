@@ -7,31 +7,16 @@ description: Close the loop on a coding session by writing status, touched files
 
 First follow [Worker lifecycle](../../docs/application-sessions.md).
 
-Loop closure between a coding agent and the canvas. When a session
-finishes (work shipped, blocked, or paused), `handoff` summarizes
-local state and writes it back to TSP so the next session — human or
-agent — picks up from a coherent state. The canvas shows every write
-live.
+For a Build, follow [implement](../implement/SKILL.md). Prepare again and read
+the record before writing. Skip accepted reports. Send proof through
+`tsp_attempt_progress`. Send `tsp_attempt_report` only for a finished or stuck
+leaf or a prepared Complete skip. Leave work in progress open for Resume.
+Tell the person what remains. Stop here.
 
-Closing the loop is required: record each worked node's result on the
-attempt and leave one session note. When the worker holds several attempts,
-specify which attempt each result and note belongs to. Use `tsp_work_end`
-when you finish that work and close the worker session at shutdown.
+## Hand-run work
 
-This skill is pure orchestration over MCP tools. It owns no backend
-files; `tsp_workflow_record_result` writes the attempt report and retained
-node-status projection, and `tsp_session_note_create` records handoff context.
-
-## Capability
-
-`handoff` — at end of session: per active node, judge the node's
-acceptance criteria against what the session actually did (diff,
-tests run, files touched), write a result status with the
-supplementary fields the agent collected, then create one session
-note covering the whole session for free-text handoff context.
-Output is a one-screen summary the user can confirm before exit.
-The judging is yours, done locally — never invoke a metered
-operation from this skill.
+Summarize the session and leave one handoff note. Judge each active node
+locally. Use the steps below only for non-Build work.
 
 ## Inputs
 
@@ -72,16 +57,9 @@ The MCP server has no filesystem access. The harness:
    state, active node ids, unresolved blockers and next steps.
 3. For each active node: judge its acceptance criteria locally, then
    `tsp_workflow_record_result` with the status from the policy below,
-   `acceptance_results` composed directly as
-   `{criterion_id, status, note}` entries (positional ids `ac-1`,
-   `ac-2`, …; never re-type criterion text; a short evidence string
-   goes in `note`), the supplementary fields collected, and a fresh
-   `idempotency_key` (e.g. a UUID) minted once per node's result. If
-   the call fails or times out, retry with the SAME key: a result that
-   already landed is replayed (`replayed: true`), never recorded twice;
-   a `CONFLICT` with `result_in_flight` means the first call is still
-   landing, so wait a moment and retry the same call again.
-   Send your agent ID and specify the attempt if you hold several.
+   the criterion IDs returned by the plan and a fresh `idempotency_key`.
+   Reuse the key only for an identical retry. Send your agent ID.
+   Specify the attempt if you hold several.
 4. Call `tsp_session_note_create` once for the nodes you worked on. Specify the
    attempt if you hold several.
 5. Call `tsp_work_end` if you have finished this work. Close the worker session
@@ -128,7 +106,7 @@ When errors occurred during the loop, append:
 
 A `complete` result reports finished work and puts a leaf In review for a person to accept. No agent report writes Complete; reports preserve existing Complete nodes. Use the returned committed status in your summary.
 
-This skill only writes each active node's `status` and workflow
+For hand-run work, write each active node's `status` and workflow
 state through `tsp_workflow_record_result`, and one session note
 through `tsp_session_note_create`. The canvas reflects the session's
 results as soon as they land.

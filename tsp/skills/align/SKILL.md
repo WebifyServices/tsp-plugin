@@ -23,12 +23,10 @@ Use MCP reads for context. Never invoke a metered operation. The
 
 - `tsp_context_get` — resolve session context.
 - `tsp_node_execution_context` — fetch the node's intent, scope,
-  acceptance criteria (with each criterion's stable `id`), `code_checks`
-  (when enabled), and `code_refs` (the files the plan already knows about).
-- `tsp_alignment_code_checks` and `tsp_code_model_prepare_upload` (optional,
-  for evaluating a model and preparing an upload when available).
+  acceptance criteria (with each criterion's stable `id`) and
+  `code_refs` (the files the plan already knows about).
 - `tsp_workflow_record_result` (optional, only when the user explicitly
-  asks to record the verdict) — record acceptance evidence.
+  asks to record a non-Build verdict) — record acceptance evidence.
 
 ## Judging procedure
 
@@ -38,34 +36,17 @@ Use MCP reads for context. Never invoke a metered operation. The
    `node.metadata.acceptance_criteria[].id` (for example `ac-3f9a2c1e`).
    Never invent positional ids (`ac-1`, `ac-2`). Links by stable id
    survive reordering.
-   If `node.code_checks[].ci_landing` appears, report its state, repository,
-   branch, `current` commit, time and summary; investigate broken checks
-   locally. Check the commit CI reported before comparing it with local code.
-3. When `tsp_alignment_code_checks` is available and `node.code_checks`
-   is nonempty, gather evidence per repository, document and `spec.kind`.
-    - Reuse a receipt for the clean commit or follow [Verify](../verify/SKILL.md)
-      through `--check-kind <spec.kind>`, `tsp_code_model_prepare_upload`
-      and, if required, `upload --code-model-id <code_model_id>`.
-    - Call `tsp_alignment_code_checks` with `node_id`, `code_model_id`,
-      `repository` and `commit_sha`. It writes no attachments or workflow state.
-      Report any `skipped_reason` and continue local inspection.
-    - Match `criterion_ids` to `criteria[].id`. A declaration only proves
-      what the spec says. Check the handler separately. For `could_not_tell`,
-      report `coverage.reason` and treat the result as inconclusive.
-4. Read the `code_refs` files. If `code_refs` is sparse, keyword-search
+3. Read the `code_refs` files. If `code_refs` is sparse, keyword-search
    the repo using terms from the node's title, intent, and scope.
-5. Read the current diff when relevant (`git diff main...HEAD` or the
+4. Read the current diff when relevant (`git diff main...HEAD` or the
    unstaged diff). Never include credentials, tokens, API keys or .env contents in an excerpt or diff you send; skip those lines.
-6. Rule every acceptance criterion, referenced by its exact returned
+5. Rule every acceptance criterion, referenced by its exact returned
    `criterion_id` from `node.metadata.acceptance_criteria[].id` (never
    re-numbered by position), with exactly one status:
     - `satisfied` — the code observably produces the outcome the
-      criterion describes; cite `path:line` evidence (and note structural
-      code check results separately from handler implementation proof).
+      criterion describes; cite `path:line` evidence.
     - `missing` — nothing implements it.
-    - `unclear` — partial or ambiguous implementation (including when a
-      code check answered `could_not_tell` and local inspection is
-      inconclusive).
+    - `unclear` — partial or ambiguous implementation.
     - `contradicted` — the code actively conflicts with it.
 
     Bind criteria to code **by meaning, not vocabulary**: read the
@@ -74,40 +55,27 @@ Use MCP reads for context. Never invoke a metered operation. The
     evidence a criterion is satisfied — a removal may instead support
     `contradicted`.
 
-7. Surface scope findings: code implementing an `out_of_scope` item is
+6. Surface scope findings: code implementing an `out_of_scope` item is
    a `warning`; code conflicting with the node's `intent` is
    `blocking`.
-8. Choose a verdict — `aligned` (criteria satisfied, no blocking
+7. Choose a verdict — `aligned` (criteria satisfied, no blocking
    findings), `needs_review` (unclear rulings or warnings), `drifted`
    (missing/contradicted criteria or blocking findings) — plus your
    confidence (0.0–1.0).
-9. Render the drift report (format below).
-10. Optionally record the verdict (next section) when the user wants to
-    close the loop.
+8. Render the drift report (format below).
+9. Optionally record the verdict (next section) when the user wants to
+   close the loop.
 
 ## Recording the verdict
 
-A `complete` result reports finished work and puts a leaf In review for a person to accept. No agent report writes Complete; reports preserve existing Complete nodes. Use the returned committed status in your summary.
+Only record a verdict when asked. For a Build, return findings to the
+builder. The builder cites progress evidence in a `criterion_judgment`
+on the prepared leaf’s `tsp_attempt_report`. An alignment check alone
+does not deliver a leaf.
 
-`record_result.acceptance_results` links rulings by the exact returned
-`criterion_id` from `tsp_node_execution_context` (for example
-`ac-3f9a2c1e`). Do not infer an id from the criterion’s position.
-Never re-type criterion text. The server
-resolves the id to the canonical wording. Each entry accepts only
-`criterion_id` / `status` / `note` — put a short evidence string (e.g.
-`"src/foo.py:42 — handles the retry; code check: GET declared (openapi.json:2160)"`)
-in `note`.
-
-```text
-tsp_workflow_record_result(
-  node_id=<node>,
-  agent_id=<this-agent>,
-  result_status="complete" if all AC satisfied else "in_progress",
-  summary=<short summary>,
-  acceptance_results=[{criterion_id, status, note}, ...],
-  touched_files=<paths you judged>,
-)
-```
+For non-Build work, use `tsp_workflow_record_result`. Copy the exact
+criterion IDs from `tsp_node_execution_context`. Use `complete` for
+finished work and `in_progress` for work underway. Show the committed status.
 
 ## Drift report rendering
 
@@ -127,11 +95,8 @@ Findings:
 
 Acceptance criteria:
    ✅ satisfied      [<criterion_id>] <criterion>
-                     code check (<commit_short>, <path>:<line>): <summary> — declaration only; handler verified at <handler_path>:<line>
    ❓ unclear        [<criterion_id>] <criterion>
-                     code check (<commit_short>): could_not_tell — <coverage.reason>
    ❌ missing        [<criterion_id>] <criterion>
-                     code check (<commit_short>): <summary>
    🚫 contradicted   [<criterion_id>] <criterion>
 ```
 
@@ -154,6 +119,6 @@ edit the plan to update the affected scope/acceptance criteria.
 
 This skill never writes plan state on its own. It only writes via
 `tsp_workflow_record_result` when the user explicitly asks to record
-the alignment verdict as session evidence.
+the alignment verdict as session evidence outside a Build.
 
 For explicit status changes, use `tsp.node.set_status` when the calling person’s `agents_set_status` work setting allows it (off by default). A person can allow it in work settings or set the status themselves. Build agents can never complete their own lineage’s work: report and wait for a person.

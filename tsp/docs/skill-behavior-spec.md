@@ -38,42 +38,11 @@ For the canonical living source for each skill, see
 
 ### `implement` (load-bearing)
 
-Capability: turn a TSP node or subtree into shipped code. Routes
-atomic vs. non-atomic work via `tsp_implement_prepare`; runs the
-local edit / test loop; closes per-leaf and per-parent results back
-onto the caller's attempt. A Build of a node with children counts its
-Complete leaves toward the attempt without redoing them. If every leaf under
-that node is already Complete, the worker reports what it found and finishes
-the Build without editing code. Building one atomic leaf on its own can redo
-it, even when it is Complete.
-
-Required MCP tools: `tsp_context_get`, `tsp_implement_prepare`,
-`tsp_attempt_progress`, `tsp_workflow_record_result`.
-
-Blocking conditions: routing returns `blocked` (show blockers, exit) or
-`needs_refinement` (show missing prerequisites, exit). A subtree of any size
-is worked leaf by leaf; Continue picks up what a stopped session left.
-
-A Build a person started runs even when work it depends on isn't Complete:
-prepare lists that work in `incomplete_dependencies`, and the agent reports
-Blocked if it needs something that work should provide.
-
-Register with a short name and add `start_id` only for a copied prompt.
-A launch uses its own sign-in. If it is missing, report that and stop.
-Send the returned `agent_id` on later calls. Check `attempts` after registration
-and renewal. Stop if your work moved on. To continue self-declared work
-with `tsp_work_begin`, supply its `attempt_id` and your `agent_id`.
-Name the attempt on each write when holding several.
-
-Omit `node_ids` on `tsp_attempt_progress` for work the session already joined
-or declared. If supplied for an existing attempt, the IDs must match its full
-scope. `tsp_attempt_progress` appends milestones and
-`record_result` records each node’s report on the named attempt and updates
-the `Node.status` projection. Finished work enters In review for a person to
-accept. No report writes Complete. Call `tsp_work_end` when one piece of work
-is finished, and close the application session at worker shutdown after
-reporting and leaving the session note; closing ends the session's hold on all
-of its work.
+Follow [implement](../skills/implement/SKILL.md). For a Build, call
+`tsp_implement_prepare` for the root and each assigned leaf. Read the
+brief and record. Send evidence with `tsp_attempt_progress` and one
+claim per leaf with `tsp_attempt_report`. Keep unfinished work open.
+A person accepts finished work In review.
 
 ### `explain`
 
@@ -116,15 +85,15 @@ a free deterministic keyword check.
 
 Required MCP tools: `tsp_context_get`, `tsp_node_execution_context`.
 Optionally `tsp_workflow_record_result` to record acceptance evidence
-on aligned verdicts.
+on aligned verdicts outside a Build.
 
 Blocking conditions: missing AC → alignment can only compare
 intent/scope, confidence is low, recommend plan refinement; no likely
 files found → ask the user or keyword-search the repo from node
 title/scope terms.
 
-State writes: only when explicitly asked (`record_result` with the
-harness-judged `acceptance_results`).
+For a Build, give findings to the builder for the leaf’s judgment.
+Record non-Build results only when asked.
 
 ### `impact`
 
@@ -155,51 +124,14 @@ State writes: none.
 
 ### `handoff`
 
-Capability: end-of-session loop closure. Per active node, judge the
-acceptance criteria locally against the session's artifacts, then
-`record_result`; finally `session_note.create` covering the whole
-session. No metered operation is ever invoked.
+Follow [handoff](../skills/handoff/SKILL.md). For Build use the implement
+flow above. Skip accepted claims. Keep paused work open for Resume.
 
-Required MCP tools: `tsp_context_get`, then
-`tsp_workflow_record_result` and `tsp_session_note_create`.
-
-Blocking conditions: no reliable mapping between local state and a
-TSP node → skip per-node `record_result`, create session note only.
-
-Report-result policy (`complete` reports a claim that waits In review; it does not complete the node):
-
-| Local state                                             | Result sent       |
-| ------------------------------------------------------- | ----------------- |
-| All AC satisfied + tests pass                           | `complete`        |
-| Work started but AC incomplete, no external blocker     | `in_progress`     |
-| Work cannot continue due to missing dependency/decision | `blocked`         |
-| No reliable node mapping                                | session note only |
-
-Tool sequence (detailed):
-
-1. `tsp_context_get` — resolve plan; ask the user once if unset.
-2. Compose the local-state summary (harness-side): touched files,
-   tests run + results, current diff, active node ids (in this attempt's scope
-   with no terminal result yet), unresolved blockers and
-   next steps.
-3. For each active node:
-    1. Judge each acceptance criterion locally against the session's artifacts (diff, tests run, files read): `satisfied` / `missing` / `unclear` / `contradicted`, bound by meaning rather than vocabulary; removed diff lines never count as `satisfied` evidence. Compose `acceptance_results` entries directly as `{criterion_id, status, note}` — positional `criterion_id` (`ac-1`, `ac-2`, …), a short evidence string in `note`, never re-typed criterion text (the server resolves the id to the canonical wording).
-    2. `tsp_workflow_record_result(node_id, agent_id, idempotency_key, result_status, summary, touched_files, acceptance_results, tests_run, blockers, next_steps)` — mint `idempotency_key` once per result and resend it on retry (a recorded key replays, never records twice; `result_in_flight` means the first call is still landing, so retry the same call shortly); the response's `new_status` is what the status rules actually committed; `transition_note` states any implicit transition and `incomplete_dependencies` names blocking node ids. Specify `attempt_id` if you hold several attempts.
-4. `tsp_session_note_create(plan_id?, agent_id, node_ids, summary, next_steps, blockers, local_context)` — one note covering the whole session and every active node id. The note says what was done and the decisions taken with the person (`summary`), and what is next (`next_steps`, `blockers`). `implement` closes with this same note, once, after its last `record_result`.
-5. Show the final handoff summary plus the recommended next command.
-
-Extended blocking conditions:
-
-| Condition                                                  | Behavior                                                                                              |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Multiple active nodes                                      | Loop `record_result` per node; one `session_note.create` covers all of them.                          |
-| The work has moved on                                      | Stop and tell the person. Continue opens a new start on the same attempt.                             |
-| `record_result` fails for one node                         | Continue with the others; surface the failed node id in the summary so the user can retry manually.   |
-| Acceptance criteria not judgeable (no diff/tests to weigh) | Record from harness checks alone; note the limitation in the session note's `local_context`.          |
-| No active nodes touched this session                       | Skip per-node `record_result`; still create a session note so the canvas captures the session intent. |
-
-State writes: node `status` through `record_result`; supplementary
-fields and session note in TSP.
+Report-result policy for hand-run work only: send `tsp_workflow_record_result`
+with `complete` for finished work, `in_progress` for partial work or
+`blocked` when work cannot continue. Leave one `tsp_session_note_create`
+note covering decisions taken with the person and what remains.
+If no node matches, leave just the note.
 
 ### `plan-author`
 
@@ -292,6 +224,8 @@ Later status changes require `tsp.node.set_status` and the person's
 | `tsp_plan_next_actionable`              | Pro  | `plans:read`                       |
 | `tsp_plan_semantic_search`              | Pro  | `plans:read` + `semantic:read`     |
 | `tsp_implement_prepare`                 | Pro  | `plans:read` + `implement:prepare` |
+| `tsp_attempt_progress`                  | Pro  | `plans:read` + `workflow:write`    |
+| `tsp_attempt_report`                    | Pro  | `plans:read` + `workflow:write`    |
 | `tsp_workflow_record_start`             | Pro  | `plans:read` + `workflow:write`    |
 | `tsp_workflow_record_result`            | Pro  | `plans:read` + `workflow:write`    |
 | `tsp_session_note_create`               | Pro  | `plans:read` + `workflow:write`    |
@@ -324,5 +258,3 @@ The skill markdown files contain no Claude-specific constructs in the
 tool contract; their narrative voice is portable. Some output
 formats use emoji headers ("📋", "🧭", "🤝"); other harnesses can
 strip or replace those without changing the behavior.
-
-`tsp_attempt_report` also records acceptance checks and edge verdicts. Finished and not-needed reports move a leaf to In review; partial reports request In progress. Complete nodes stay Complete until a person reopens them, including when an agent starts again.
