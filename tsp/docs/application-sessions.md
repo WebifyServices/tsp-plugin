@@ -23,8 +23,15 @@ or replaced you, stop work and tell them. Renewal cannot take it back.
 Use `tsp_context_set` to select a default plan, override it for one call with
 `plan_id`, or clear it with `tsp_context_clear`.
 
-For work you start yourself, call `tsp_work_begin` with kind and subject.
-Save its `attempt_id`. A first write without a declaration opens ad hoc work.
+To edit a plan, just write. Your first write starts its own work, so skip
+`tsp_work_begin`.
+
+Call `tsp_work_begin` to declare work on nodes before you start it. Send kind
+`tsp/build` to implement them in code, or `tsp/stress-test` to look for edge
+cases and failures. Send the nodes as subject:
+`{"kind": "node_scope", "root_node_id": "<node id>", "node_ids": ["<node id>"]}`.
+Save the `attempt_id` it returns.
+
 To continue work another agent declared, once it has let go or lapsed, call
 `tsp_work_begin` with only your `agent_id` and that `attempt_id`.
 When holding several attempts, specify `attempt_id` on each write. For Verify,
@@ -36,7 +43,7 @@ For Build, follow [implement](../skills/implement/SKILL.md). Send proof with
 A person reviews finished work.
 
 For hand-run work, send `tsp_workflow_record_result` per node.
-Leave one handoff note. Call `tsp_work_end` when that work ends.
+Leave one handoff note. Call `tsp_work_end` with that work's `attempt_id` when it ends.
 Call `tsp_session_close` with only `agent_id` when the worker is done using TSP. Closing the session
 ends its hold on all of its work.
 

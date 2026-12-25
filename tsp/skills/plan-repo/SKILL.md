@@ -18,8 +18,8 @@ behavior and list the node as "inferred".
 
 ## Required MCP tools
 
-`tsp.context.get/set`, `tsp.plan.create`, `tsp.nodes.create`, `tsp.node.update`,
-`tsp.edge.create/delete`, `tsp.edges.list`, `tsp.tree.summary`. Never `tsp.node.generate`.
+`tsp_context_get/set`, `tsp_plan_create`, `tsp_nodes_create`, `tsp_node_update`,
+`tsp_edge_create/delete`, `tsp_edges_list`, `tsp_tree_summary`. Never `tsp_node_generate`.
 
 ## What becomes what
 
@@ -53,8 +53,8 @@ server refuses a `depends_on` as a cycle, it was a `uses`.
 
 ```text
 1. Scope. The target is the repository root, or the path the person gave.
-   tsp.context.get. Planning a path under an existing plan: find the node
-   that owns it and plan beneath it (skip plan.create in step 7).
+   tsp_context_get. Planning a path under an existing plan: find the node
+   that owns it and plan beneath it (skip tsp_plan_create in step 7).
 2. Survey, read-only. List the tracked source files and their folders.
    Read every manifest (package.json, workspace files, pyproject.toml,
    go.mod, Cargo.toml, deploy config) and the READMEs.
@@ -89,9 +89,9 @@ server refuses a `depends_on` as a cycle, it was a `uses`.
      traceable to a test or an entry point you read.
    - rationale on parents: the axis chosen and the runner-up, in words.
    - kind, workstream; atomic on leaves. No issue or ticket numbers.
-7. Write the tree. tsp.plan.create with the root, then tsp.context.set
-   to that plan. plan.create takes no acceptance criteria: set the
-   root's with tsp.node.update. Use tsp.nodes.create for one subtree
+7. Write the tree. tsp_plan_create with the root, then tsp_context_set
+   to that plan. tsp_plan_create takes no acceptance criteria: set the
+   root's with tsp_node_update. Use tsp_nodes_create for one subtree
    per batch (at most 100 nodes). Send the same payload first with
    validate_only=true, then without it. No edges in these batches.
    Set status to complete at creation for leaves whose contracts describe
@@ -110,18 +110,18 @@ server refuses a `depends_on` as a cycle, it was a `uses`.
    Every typed edge from step 3 gets its edge too, at the most specific node pair, outside that ranking.
    Mutual imports between two nodes: re-cut the tree first; if the cut
    is right, one edge in the dominant direction. Create each survivor
-   with tsp.edge.create.
+   with tsp_edge_create.
 9. Boundary pass. Read every node's out_of_scope. An entry that is not
    an exact title in this plan (root excepted) is a bug: fix it with
-   tsp.node.update.
+   tsp_node_update.
 10. Coverage pass. Every source folder from step 2 that is not excluded
    falls under some node's paths, every file in a unit's folder
    (config included) falls under that unit's node, and no file falls under two nodes
    unless one is the other's ancestor. Check every path you wrote
-   exists. Fix with tsp.node.update.
-11. Self-review. tsp.tree.summary: edges well below nodes, no parent
-   with a lone child. tsp.edges.list: every edge passes step 8.
-   Delete what fails with tsp.edge.delete.
+   exists. Fix with tsp_node_update.
+11. Self-review. tsp_tree_summary: edges well below nodes, no parent
+   with a lone child. tsp_edges_list: every edge passes step 8.
+   Delete what fails with tsp_edge_delete.
 12. Report to the person the plan title and ID, node and edge counts,
     which leaves were marked built from code evidence, and which were
     left to compute because their code was stubbed, unfinished, or
@@ -138,5 +138,5 @@ server refuses a `depends_on` as a cycle, it was a `uses`.
 ## State writes
 
 Write plans, nodes, and edges with initial status stated by the agent where specified in step 7.
-Later changes require `tsp.node.set_status` and the person's "agents set status"
+Later changes require `tsp_node_set_status` and the person's "agents set status"
 setting. Skip later status and attempt writes.

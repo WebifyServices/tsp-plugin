@@ -132,6 +132,7 @@ good outcome. Gate every candidate:
 6. Self-review (below); delete edges that fail a gate.
 7. Large or unfamiliar decomposition? Prefer tsp_node_generate;
    review its proposal by these same rules.
+8. Tree final: draw the cards ../node-sections/SKILL.md calls for.
 ```
 
 ## Self-review gates
@@ -148,13 +149,13 @@ good outcome. Gate every candidate:
 
 ## Blocking conditions
 
-| Condition                    | Behavior                                                              |
-| ---------------------------- | --------------------------------------------------------------------- |
-| Source too thin to decompose | Ask for the missing context; never pad with invented children.        |
-| Plan/node cap or tier errors | Surface the server error; narrow scope explicitly, not quality.       |
-| Existing plan violates this  | Offer a repair pass (edge deletions first); don't mirror the pattern. |
+| Condition                    | Behavior                                                       |
+| ---------------------------- | -------------------------------------------------------------- |
+| Source too thin to decompose | Ask for the missing context; never pad with invented children. |
+| Plan/node cap or tier errors | Surface the server error; narrow scope, not quality.           |
+| Existing plan violates this  | Offer a repair pass (edges first); don't mirror it.            |
 
 ## State writes
 
-Structure only: plan, nodes, edges. No workflow writes — status stays
+Plan, nodes, edges and sections only. No workflow writes — status stays
 `draft` until implementation sessions claim nodes.

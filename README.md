@@ -153,7 +153,7 @@ These skills are each triggered by natural language or their slash form. However
 | `plan-author`     | `/tsp:plan-author`, "create a plan"             | Author or repair plans at generative-grade structure: tree-first decomposition, minimal justified edges, complete node contracts. |
 | `plan-repo`       | `/tsp:plan-repo [path]`, "plan this repository" | Write a plan of a repository you already have: a node for each part of the code, relationships where parts use each other.        |
 | `implement`       | `/tsp:implement <node-id>`                      | Turn a node or subtree into shipped code; route atomic vs. non-atomic work; record results.                                       |
-| `next-actionable` | `/tsp:next-actionable`, "what's next"           | Recommend the next node to pick up, ranked by critical path and dependency readiness.                                             |
+| `next-actionable` | `/tsp:next-actionable`, "what's next"           | Recommend the next node to pick up, ranked by how much later work it unlocks.                                                     |
 | `explain`         | `/tsp:explain <topic>`                          | Explain a topic against the plan: which nodes govern it, how they relate, where the gaps are.                                     |
 | `align`           | `/tsp:align <node-id>`                          | Detect drift between your code and a node's intent, scope, and acceptance criteria.                                               |
 | `impact`          | `/tsp:impact <path>`                            | Reverse-map a file or diff to the nodes that govern it, before a refactor or review.                                              |

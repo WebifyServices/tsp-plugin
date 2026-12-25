@@ -62,8 +62,8 @@ The MCP server has no filesystem access. The harness:
    Specify the attempt if you hold several.
 4. Call `tsp_session_note_create` once for the nodes you worked on. Specify the
    attempt if you hold several.
-5. Call `tsp_work_end` if you have finished this work. Close the worker session
-   when you are done using TSP.
+5. Call `tsp_work_end` with the `attempt_id` if you have finished this work. Close
+   the worker session when you are done using TSP.
 6. Show the final summary and the next command if someone needs to continue.
 
 ## Report-result policy
@@ -113,7 +113,7 @@ results as soon as they land.
 
 The skill never creates, deletes, or restructures nodes.
 
-For explicit status changes, `tsp_node_set_status` (also accepted as `tsp.node.set_status` over MCP) uses the calling person’s `agents_set_status` work setting (off by default). A refusal means a person must allow it in work settings or set the status themselves. Build agents can never complete nodes in their Build lineage, regardless of settings: report and wait for a person.
+For explicit status changes, `tsp_node_set_status` uses the calling person’s `agents_set_status` work setting (off by default). A refusal means a person must allow it in work settings or set the status themselves. Build agents can never complete nodes in their Build lineage, regardless of settings: report and wait for a person.
 
 When joining or resuming work, read the open blockers and unread answers in
 the session response. Use `tsp_work_blocker` to hold a blocker that still

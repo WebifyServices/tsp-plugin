@@ -2,8 +2,8 @@
 
 This document describes the TSP coding-agent skills as a contract
 that any MCP-aware harness can implement. The plugin in this repo
-ships that contract in Claude Code, Grok Build, and Codex as equal
-packagings; Cline and other MCP-aware harnesses can re-implement
+ships that contract in Claude Code, Grok Build, Codex, and Antigravity
+as equal packagings; Cline and other MCP-aware harnesses can re-implement
 these skills without changing the underlying MCP tool contracts.
 
 The spec is organized so each skill has the same section structure:
@@ -186,11 +186,11 @@ Optionally plans one path under the node that already owns it.
 
 Inputs: an optional path inside the repository.
 
-Required MCP tools: `tsp.context.get/set`, `tsp.plan.create`,
-`tsp.nodes.create`, `tsp.node.update`, `tsp.edge.create`,
-`tsp.edge.delete`, `tsp.edges.list`, `tsp.tree.summary`.
-Use the optional status field in `tsp.nodes.create`. For a built leaf
-root, use the inline root's status field in `tsp.plan.create`.
+Required MCP tools: `tsp_context_get/set`, `tsp_plan_create`,
+`tsp_nodes_create`, `tsp_node_update`, `tsp_edge_create`,
+`tsp_edge_delete`, `tsp_edges_list`, `tsp_tree_summary`.
+Use the optional status field in `tsp_nodes_create`. For a built leaf
+root, use the inline root's status field in `tsp_plan_create`.
 
 Local filesystem responsibilities: reads the repository's manifests,
 READMEs, source and import statements locally. Sends only plan
@@ -204,13 +204,23 @@ State writes include plan, node, and edge structure. The agent states
 `complete` in the create call for leaves whose contracts describe
 verified, working code. Omit status for stubs, unfinished or inferred
 code, and parents. Parents roll up from their children and dependencies.
-Later status changes require `tsp.node.set_status` and the person's
+Later status changes require `tsp_node_set_status` and the person's
 "agents set status" setting. The skill makes no later status or attempt writes.
+
+### `verify`
+
+Follow [verify](../skills/verify/SKILL.md). Check finished work against
+each acceptance criterion and attach the evidence for each verdict with
+`tsp_evidence_attach`. Leave the code and node status as they are. The
+person reviewing the evidence accepts the work or requests changes.
 
 ## Tool / scope / tier matrix
 
+A Free workspace can use the tools marked Pro. A tool with no scope needs only a sign-in.
+
 | Tool                                    | Tier | Scopes                             |
 | --------------------------------------- | ---- | ---------------------------------- |
+| `tsp_session_register/renew/close`      | Free | None                               |
 | `tsp_context_set/get/clear`             | Free | `plans:read`                       |
 | `tsp_plans_list`                        | Free | `plans:read`                       |
 | `tsp_prd_get`/`tsp_prd_sections`        | Free | `plans:read`                       |
@@ -223,7 +233,13 @@ Later status changes require `tsp.node.set_status` and the person's
 | `tsp_node_blockers`                     | Pro  | `plans:read`                       |
 | `tsp_plan_next_actionable`              | Pro  | `plans:read`                       |
 | `tsp_plan_semantic_search`              | Pro  | `plans:read` + `semantic:read`     |
+| `tsp_node_answer_dependency_check`      | Pro  | `plans:read`                       |
 | `tsp_implement_prepare`                 | Pro  | `plans:read` + `implement:prepare` |
+| `tsp_work_reference_get`                | Pro  | `plans:read` + `implement:prepare` |
+| `tsp_work_begin/end/blocker`            | Pro  | `plans:read` + `workflow:write`    |
+| `tsp_decision_raise/wait`               | Pro  | `plans:read` + `workflow:write`    |
+| `tsp_evidence_attach`                   | Pro  | `plans:read` + `workflow:write`    |
+| `tsp_node_set_status`                   | Pro  | `plans:read` + `workflow:write`    |
 | `tsp_attempt_progress`                  | Pro  | `plans:read` + `workflow:write`    |
 | `tsp_attempt_report`                    | Pro  | `plans:read` + `workflow:write`    |
 | `tsp_workflow_record_start`             | Pro  | `plans:read` + `workflow:write`    |

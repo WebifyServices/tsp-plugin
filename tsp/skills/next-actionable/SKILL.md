@@ -92,14 +92,13 @@ Excluded counts:
 
 ## Blocking conditions
 
-| Condition                | Skill behavior                                                                                                                                                                                                                                                                                    |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No candidates            | Show excluded_counts so the user can see why; recommend relaxing filters or refining the plan.                                                                                                                                                                                                    |
-| Dependency cycle warning | Server raises `DEPENDENCY_CYCLE_DETECTED`; render involved node ids and recommend repairing the DAG.                                                                                                                                                                                              |
-| Sparse statuses          | `tsp_plan_next_actionable` ranks `ready` candidates ahead of `draft` and may return `draft` entries in the tail when `max_results` exceeds the number of `ready` leaves. Surface the lower-confidence `draft` rows as alternates (not the primary) when the top of the list is a draft candidate. |
+| Condition                | Skill behavior                                                                                                                                                                                                                                                                      |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No candidates            | Show excluded_counts so the user can see why; recommend relaxing filters or refining the plan.                                                                                                                                                                                      |
+| Dependency cycle warning | Server raises `DEPENDENCY_CYCLE_DETECTED`; render involved node ids and recommend repairing the DAG.                                                                                                                                                                                |
+| Sparse statuses          | `tsp_plan_next_actionable` ranks by critical path. Status only breaks a tie, `ready` before `draft`, so a `draft` leaf that unlocks more work comes first. Surface the lower-confidence `draft` rows as alternates (not the primary) when the top of the list is a draft candidate. |
 
 ## State writes
 
 This skill never writes plan state. It surfaces recommendations; the
-user (or `/tsp:implement`) starts work separately, which writes
-`Node.status` through `record_start`.
+user (or `/tsp:implement`) starts work separately.
