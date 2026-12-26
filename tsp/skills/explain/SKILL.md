@@ -28,7 +28,7 @@ context, semantic relationships, and any obvious gaps.
 ## Required MCP tools
 
 - `tsp_context_get` — resolve session-scoped plan.
-- `tsp_plan_semantic_search` — find relevant nodes (`purpose=explain`).
+- `tsp_plan_semantic_search` — find relevant nodes.
 - `tsp_node_execution_context` — pull intent + scope + relationships
   for the top 3-5 hits.
 - `tsp_edges_list` (optional) — get explicit relationship detail when
@@ -43,7 +43,7 @@ None. Explain is purely plan-side; the harness reads no local files.
 ```text
 1. tsp_context_get
 2. tsp_plan_semantic_search(
-     plan_id=<plan>, query=<topic>, purpose="explain",
+     plan_id=<plan>, query=<topic>,
      max_results=<5..10>,
    )
    # plan_id may be omitted on every call below once tsp_context_set has

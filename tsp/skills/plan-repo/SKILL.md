@@ -89,11 +89,12 @@ server refuses a `depends_on` as a cycle, it was a `uses`.
      traceable to a test or an entry point you read.
    - rationale on parents: the axis chosen and the runner-up, in words.
    - kind, workstream; atomic on leaves. No issue or ticket numbers.
-7. Write the tree. tsp_plan_create with the root, then tsp_context_set
-   to that plan. tsp_plan_create takes no acceptance criteria: set the
+7. Write the tree. tsp_plan_create with the root, then
+   tsp_context_set. tsp_plan_create takes no acceptance criteria: set the
    root's with tsp_node_update. Use tsp_nodes_create for one subtree
-   per batch (at most 100 nodes). Send the same payload first with
-   validate_only=true, then without it. No edges in these batches.
+   per batch (at most 100 nodes). A refused batch writes nothing: only
+   then send validate_only=true to read all errors.
+   No edges in these batches.
    Set status to complete at creation for leaves whose contracts describe
    verified, working code (use root.status for a leaf root). Omit status
    for stubs, unfinished or inferred code, and parents, even if children

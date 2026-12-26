@@ -29,9 +29,10 @@ with the in-scope items that apply and the risks of touching them.
 
 ## Inputs
 
-- `path`: the file path, if known. For a diff, extract paths or symbols to
-  match. A diff excerpt alone produces no matches.
-- `diff`: a unified diff (optional; bounded at 40k chars).
+- `path`: the file path, if known.
+- `diff`: a unified diff, such as the output of `git diff` (bounded at 40k
+  chars). TSP reads the files, definitions and changed lines out of it, so a
+  diff alone is enough.
 - `symbols`: explicit symbols / function names (optional).
 - `mode`: `pre_refactor` / `pre_review` / `general` (default).
 - `plan_id`: optional; defaults to session context.
@@ -62,6 +63,8 @@ The harness:
 2. (Optional) Local: read the file or capture the diff; extract symbols. Never include credentials, tokens, API keys or .env contents in an excerpt or diff you send; skip those lines.
 3. tsp_impact_map(
      plan_id=<plan>,  # optional once tsp_context_set has run
+     # One of the two: a diff on its own, or files with their excerpts and symbols.
+     artifacts=[CodeArtifactSpec(diff_excerpt=<git diff output>)],
      artifacts=[CodeArtifactSpec(path=..., content_excerpt=..., symbols=...)],
      mode=<pre_refactor|pre_review|general>,
      max_candidates=10,

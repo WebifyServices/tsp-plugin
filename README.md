@@ -6,7 +6,7 @@ Install once, then your agent can author plans, implement off a node, record pro
 
 > This repository is a published mirror, updated on each release, so the skills and manifests here are generated, not hand-edited. See [CONTRIBUTING](./CONTRIBUTING.md) before opening a PR.
 
-The optional [TSP gateway](https://www.npmjs.com/package/@treestructuredplanning/gateway) lets the canvas launch, stop, and resume Claude Code, Codex, Grok Build, and Antigravity sessions on a paired computer. [Build on your machine](https://treestructuredplanning.com/docs/build-with-your-agent/build-on-your-machine) shows how to set it up. Keep the plugin installed for the launched agent’s TSP tools. The gateway never changes your harness permissions.
+The optional [TSP gateway](https://www.npmjs.com/package/@treestructuredplanning/gateway) lets the canvas launch, stop, and resume Claude Code, Codex, Grok Build, and Antigravity sessions on a paired machine. [Build on your machine](https://treestructuredplanning.com/docs/build-with-your-agent/build-on-your-machine) shows how to set it up. Keep the plugin installed for the launched agent’s TSP tools. The gateway never changes your harness permissions.
 
 ## What you need first
 
@@ -93,7 +93,14 @@ agent mcp login tsp
 
 ### Codex
 
-**Install the plugin.** Open `/plugins`, add the `WebifyServices/tsp-plugin` marketplace, and install `tsp`. This brings in the TSP skills and the TSP server, so don't also add a `[mcp_servers.tsp]` block to `config.toml`. Codex keeps only one of the two, and a block whose address differs even by its final slash needs a sign-in of its own.
+**Install the plugin.** Run these in your terminal:
+
+```bash
+codex plugin marketplace add WebifyServices/tsp-plugin
+codex plugin add tsp@tsp-plugins
+```
+
+This brings in the TSP skills and the TSP server, so don't also add a `[mcp_servers.tsp]` block to `config.toml`. Codex keeps only one of the two, and a block whose address differs even by its final slash needs a sign-in of its own.
 
 **Sign in once:**
 
@@ -101,7 +108,7 @@ agent mcp login tsp
 codex mcp login tsp
 ```
 
-That opens your browser to authorize and caches the result. On a Mac, Codex keeps this sign-in in your Keychain, so every Codex setup on the computer that names `tsp` at the same address shares it.
+That opens your browser to authorize and caches the result. On a Mac, Codex keeps this sign-in in your Keychain, so every Codex setup on that Mac that names `tsp` at the same address shares it.
 
 **Check it.**
 

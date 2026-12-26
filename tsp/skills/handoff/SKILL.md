@@ -91,7 +91,7 @@ it.
      🔎 <node_id> — in_review
      🟡 <node_id> — in_progress
      🚫 <node_id> — blocked
-   session note: <note_id> (tsp://...)
+   session note: <note_id>
    next: <one-line next-recommended-action or "—">
 ```
 

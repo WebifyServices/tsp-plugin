@@ -1,6 +1,6 @@
 {
 	"name": "tsp",
-	"version": "0.24.0",
+	"version": "0.25.0",
 	"description": "Tree-Structured Planning integration for coding agents. Read TSP plans, route implementation work, record progress back to the canvas, and reverse-map code to governing nodes. Learn more at https://treestructuredplanning.com.",
 	"author": {
 		"name": "Tree-Structured Planning",
@@ -24,7 +24,7 @@
 	"interface": {
 		"displayName": "Tree-Structured Planning",
 		"shortDescription": "Plan and ship with your agent",
-		"longDescription": "Tree-Structured Planning (TSP) is a canvas where a software plan lives as a tree of nodes, each with an intent and a scope. This plugin connects your coding agent to your TSP plans, so the plan stays useful while the code gets written.\n\nWith it your agent can:\n- Author a plan from a goal or a spec.\n- Implement a node or a subtree, then record the result back on the canvas.\n- Recommend what to work on next.\n- Explain what the plan says about a topic.\n- Check whether code still matches a node's intent and scope.\n- Find which nodes govern a file or a diff before you refactor or review.\n- Trace a failing test or stack trace to the nodes that own that path.\n- Close a session by writing status, touched files and next steps back to the plan.\n\nYou need a TSP account at treestructuredplanning.com. After installing, run codex mcp login tsp and finish signing in in your browser. No API key needed. Your agent reads your code on your computer and sends TSP only the short snippets a skill needs.",
+		"longDescription": "Tree-Structured Planning (TSP) is a canvas where a software plan lives as a tree of nodes, each with an intent and a scope. This plugin connects your coding agent to your TSP plans, so the plan stays useful while the code gets written.\n\nWith it your agent can:\n- Author a plan from a goal or a spec.\n- Implement a node or a subtree, then record the result back on the canvas.\n- Recommend what to work on next.\n- Explain what the plan says about a topic.\n- Check whether code still matches a node's intent and scope.\n- Find which nodes govern a file or a diff before you refactor or review.\n- Trace a failing test or stack trace to the nodes that own that path.\n- Close a session by writing status, touched files and next steps back to the plan.\n\nYou need a TSP account at treestructuredplanning.com. After installing, run codex mcp login tsp and finish signing in in your browser. No API key needed. Your agent reads your code on your machine and sends TSP only the short snippets a skill needs.",
 		"developerName": "Tree-Structured Planning",
 		"category": "Developer Tools",
 		"capabilities": [

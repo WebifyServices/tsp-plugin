@@ -245,6 +245,7 @@ A Free workspace can use the tools marked Pro. A tool with no scope needs only a
 | `tsp_workflow_record_start`             | Pro  | `plans:read` + `workflow:write`    |
 | `tsp_workflow_record_result`            | Pro  | `plans:read` + `workflow:write`    |
 | `tsp_session_note_create`               | Pro  | `plans:read` + `workflow:write`    |
+| `tsp_handoff_get`                       | Pro  | `plans:read`                       |
 | `tsp_alignment_assess`                  | Pro  | `plans:read` + `alignment:run`     |
 | `tsp_impact_map`                        | Pro  | `plans:read` + `impact:read`       |
 | `tsp_debug_map`                         | Pro  | `plans:read` + `impact:read`       |
