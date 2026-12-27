@@ -60,7 +60,7 @@ State writes: none.
 
 ### `next-actionable`
 
-Capability: recommend the next atomic leaves to work on. Ranked by
+Capability: recommend the next leaves to work on. Ranked by
 downstream critical-path length, then by status (`ready` before
 `draft`), then by depth.
 
@@ -218,42 +218,42 @@ person reviewing the evidence accepts the work or requests changes.
 
 A Free workspace can use the tools marked Pro. A tool with no scope needs only a sign-in.
 
-| Tool                                    | Tier | Scopes                             |
-| --------------------------------------- | ---- | ---------------------------------- |
-| `tsp_session_register/renew/close`      | Free | None                               |
-| `tsp_context_set/get/clear`             | Free | `plans:read`                       |
-| `tsp_plans_list`                        | Free | `plans:read`                       |
-| `tsp_prd_get`/`tsp_prd_sections`        | Free | `plans:read`                       |
-| `tsp_node_get/parent/children/siblings` | Free | `plans:read`                       |
-| `tsp_edges_list`                        | Free | `plans:read`                       |
-| `tsp_nodes_search`                      | Free | `plans:read`                       |
-| `tsp_tree_summary`                      | Free | `plans:read`                       |
-| `tsp_node_execution_context`            | Pro  | `plans:read`                       |
-| `tsp_subtree_get`                       | Pro  | `plans:read`                       |
-| `tsp_node_blockers`                     | Pro  | `plans:read`                       |
-| `tsp_plan_next_actionable`              | Pro  | `plans:read`                       |
-| `tsp_plan_semantic_search`              | Pro  | `plans:read` + `semantic:read`     |
-| `tsp_node_answer_dependency_check`      | Pro  | `plans:read`                       |
-| `tsp_implement_prepare`                 | Pro  | `plans:read` + `implement:prepare` |
-| `tsp_work_reference_get`                | Pro  | `plans:read` + `implement:prepare` |
-| `tsp_work_begin/end/blocker`            | Pro  | `plans:read` + `workflow:write`    |
-| `tsp_decision_raise/wait`               | Pro  | `plans:read` + `workflow:write`    |
-| `tsp_evidence_attach`                   | Pro  | `plans:read` + `workflow:write`    |
-| `tsp_node_set_status`                   | Pro  | `plans:read` + `workflow:write`    |
-| `tsp_attempt_progress`                  | Pro  | `plans:read` + `workflow:write`    |
-| `tsp_attempt_report`                    | Pro  | `plans:read` + `workflow:write`    |
-| `tsp_workflow_record_start`             | Pro  | `plans:read` + `workflow:write`    |
-| `tsp_workflow_record_result`            | Pro  | `plans:read` + `workflow:write`    |
-| `tsp_session_note_create`               | Pro  | `plans:read` + `workflow:write`    |
-| `tsp_handoff_get`                       | Pro  | `plans:read`                       |
-| `tsp_alignment_assess`                  | Pro  | `plans:read` + `alignment:run`     |
-| `tsp_impact_map`                        | Pro  | `plans:read` + `impact:read`       |
-| `tsp_debug_map`                         | Pro  | `plans:read` + `impact:read`       |
-| `tsp_plan_create` / `tsp_plan_update`   | Pro  | `plans:read` + `plans:write`       |
-| `tsp_node_create/update/delete/move`    | Pro  | `plans:read` + `structure:write`   |
-| `tsp_nodes_create`                      | Pro  | `plans:read` + `structure:write`   |
-| `tsp_edge_create` / `tsp_edge_delete`   | Pro  | `plans:read` + `structure:write`   |
-| `tsp_node_generate` (metered)           | Pro  | `plans:read` + `generation:run`    |
+| Tool                                  | Tier | Scopes                             |
+| ------------------------------------- | ---- | ---------------------------------- |
+| `tsp_session_register/renew/close`    | Free | None                               |
+| `tsp_context_set/get/clear`           | Free | `plans:read`                       |
+| `tsp_plans_list`                      | Free | `plans:read`                       |
+| `tsp_prd_get`/`tsp_prd_sections`      | Free | `plans:read`                       |
+| `tsp_node_get`                        | Free | `plans:read`                       |
+| `tsp_edges_list`                      | Free | `plans:read`                       |
+| `tsp_nodes_search`                    | Free | `plans:read`                       |
+| `tsp_tree_summary`                    | Free | `plans:read`                       |
+| `tsp_node_execution_context`          | Pro  | `plans:read`                       |
+| `tsp_subtree_get`                     | Pro  | `plans:read`                       |
+| `tsp_node_blockers`                   | Pro  | `plans:read`                       |
+| `tsp_plan_next_actionable`            | Pro  | `plans:read`                       |
+| `tsp_plan_semantic_search`            | Pro  | `plans:read` + `semantic:read`     |
+| `tsp_node_answer_dependency_check`    | Pro  | `plans:read`                       |
+| `tsp_implement_prepare`               | Pro  | `plans:read` + `implement:prepare` |
+| `tsp_work_reference_get`              | Pro  | `plans:read` + `implement:prepare` |
+| `tsp_work_begin/end/blocker`          | Pro  | `plans:read` + `workflow:write`    |
+| `tsp_decision_raise/wait`             | Pro  | `plans:read` + `workflow:write`    |
+| `tsp_evidence_attach`                 | Pro  | `plans:read` + `workflow:write`    |
+| `tsp_node_set_status`                 | Pro  | `plans:read` + `workflow:write`    |
+| `tsp_attempt_progress`                | Pro  | `plans:read` + `workflow:write`    |
+| `tsp_attempt_report`                  | Pro  | `plans:read` + `workflow:write`    |
+| `tsp_workflow_record_start`           | Pro  | `plans:read` + `workflow:write`    |
+| `tsp_workflow_record_result`          | Pro  | `plans:read` + `workflow:write`    |
+| `tsp_session_note_create`             | Pro  | `plans:read` + `workflow:write`    |
+| `tsp_handoff_get`                     | Pro  | `plans:read`                       |
+| `tsp_alignment_assess`                | Pro  | `plans:read` + `alignment:run`     |
+| `tsp_impact_map`                      | Pro  | `plans:read` + `impact:read`       |
+| `tsp_debug_map`                       | Pro  | `plans:read` + `impact:read`       |
+| `tsp_plan_create` / `tsp_plan_update` | Pro  | `plans:read` + `plans:write`       |
+| `tsp_node_create/update/delete/move`  | Pro  | `plans:read` + `structure:write`   |
+| `tsp_nodes_create`                    | Pro  | `plans:read` + `structure:write`   |
+| `tsp_edge_create` / `tsp_edge_delete` | Pro  | `plans:read` + `structure:write`   |
+| `tsp_node_generate` (metered)         | Pro  | `plans:read` + `generation:run`    |
 
 ## Porting checklist
 

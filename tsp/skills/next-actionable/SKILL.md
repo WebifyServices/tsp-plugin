@@ -14,8 +14,8 @@ O(V+E) server-side; never returns the whole plan in one shot.
 
 ## Capability
 
-`next-actionable` — list the top N atomic leaves a session can start
-now. Unfinished providers supply contract terms, even if delivery status
+`next-actionable` — list the top N leaves a session can start now,
+whoever wrote them. Unfinished providers supply contract terms, even if delivery status
 reads Blocked. Complete and In review nodes stay out. Rank by downstream
 work unlocked and return one recommendation plus alternates.
 
@@ -25,7 +25,7 @@ work unlocked and return one recommendation plus alternates.
 - `workstream`: optional filter for backend / frontend / etc.
 - `include_in_progress`: include nodes currently `in_progress` in
   the candidate set (default false).
-- `include_non_atomic`: include non-atomic nodes (default false).
+- `include_non_atomic`: include parents too (default false).
 - `max_results`: top-N cap (default 5, max 25).
 
 ## Required MCP tools
@@ -86,7 +86,8 @@ Excluded counts:
   - complete: <n>
   - in_review: <n>
   - in_progress: <n>
-  - non_atomic: <n>
+  - parent: <n>
+  - undecided: <n>
   - workstream_mismatch: <n>
 ```
 
@@ -94,7 +95,7 @@ Excluded counts:
 
 | Condition                | Skill behavior                                                                                                                                                                                                                                                                      |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No candidates            | Show excluded_counts so the user can see why; recommend relaxing filters or refining the plan.                                                                                                                                                                                      |
+| No candidates            | Show excluded_counts so the user can see why; recommend relaxing filters or accepting what the AI proposed.                                                                                                                                                                         |
 | Dependency cycle warning | Server raises `DEPENDENCY_CYCLE_DETECTED`; render involved node ids and recommend repairing the DAG.                                                                                                                                                                                |
 | Sparse statuses          | `tsp_plan_next_actionable` ranks by critical path. Status only breaks a tie, `ready` before `draft`, so a `draft` leaf that unlocks more work comes first. Surface the lower-confidence `draft` rows as alternates (not the primary) when the top of the list is a draft candidate. |
 
