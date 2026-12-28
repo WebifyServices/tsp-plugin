@@ -22,6 +22,10 @@ this one.
   first: you name the columns of a table and TSP draws them well at every size. Draw by hand only
   what no renderer can say, such as a real screen, or a path that ends in one of a few places and never
   loops back.
+- **Several cards want the same drawing, or another card already draws facts like these.** Never copy
+  marks. When the catalog has the page Save a renderer, draw one card, save it as a renderer and draw
+  the others with it. They look alike and change together, however many facts each has. To make such a
+  card better, improve its renderer.
 - **The real thing exists as a picture**, such as the hero on a hero node or an approved design.
   Attach that picture. Draw everything else, because TSP keeps a drawing sharp, themed and in step
   with its facts.
@@ -31,7 +35,8 @@ table. Send the facts alone.
 
 ## Do
 
-1. Call `tsp_section_catalog` once and read the records pages, renderers and examples included.
+1. Call `tsp_section_catalog` once with the plan's ID and read the records pages, renderers and
+   examples included. It also lists the renderers made in this plan.
 2. Read the node with `tsp_node_get` for its `order_revision` and sections.
 3. Send your input to `tsp_section_preview` and look at the card it returns.
 4. Say in one sentence what a person learns from it at a glance. If that isn't the point of the

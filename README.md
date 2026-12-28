@@ -2,11 +2,11 @@
 
 Tree-Structured Planning (TSP) is a canvas for planning software systems that coding agents can read from and write back to. This plugin installs in **Claude Code**, **Grok Build** (previously Cursor), **Codex**, and **Antigravity**. One package gives you the TSP skills and a connection to the hosted TSP MCP server.
 
-Install once, then your agent can author plans, implement off a node, record progress, reverse-map a diff to the nodes that govern it, and hand a session off when you stop. All four harnesses get the same skills against the same MCP server. Only the install step and how you invoke a skill change. The skill contracts are written to port to any MCP-aware harness (Cline and others re-implement against the same spec), so the four supported here are peers, not a primary plus ports.
+Install once, then your agent can author plans, implement off a node, record progress, reverse-map a diff to the nodes that govern it, and hand a session off when you stop. All four harnesses get the same skills against the same MCP server. Only the install step and how you invoke a skill change. The skill contracts are written to port to any MCP-aware harness (Cline and others re-implement against the same spec), so the four supported here are equal peers.
 
-> This repository is a published mirror, updated on each release, so the skills and manifests here are generated, not hand-edited. See [CONTRIBUTING](./CONTRIBUTING.md) before opening a PR.
+> This repository is a published mirror, updated on each release, so the skills and manifests here are generated. See [CONTRIBUTING](./CONTRIBUTING.md) before opening a PR.
 
-The optional [TSP gateway](https://www.npmjs.com/package/@treestructuredplanning/gateway) lets the canvas launch, stop, and resume Claude Code, Codex, Grok Build, and Antigravity sessions on a paired machine. [Build on your machine](https://treestructuredplanning.com/docs/build-with-your-agent/build-on-your-machine) shows how to set it up. Keep the plugin installed for the launched agent’s TSP tools. The gateway never changes your harness permissions.
+The optional [TSP gateway](https://www.npmjs.com/package/@treestructuredplanning/gateway) lets the canvas launch, stop, and resume Claude Code, Codex, Grok Build, and Antigravity sessions on a paired machine. [Build on your machine](https://treestructuredplanning.com/docs/build-with-your-agent/build-on-your-machine) shows how to set it up. The gateway gives each session it starts its own connection to TSP, so a Build needs no TSP plugin. To use TSP in sessions you start yourself, install the plugin. The gateway never changes your harness permissions.
 
 ## What you need first
 
@@ -15,7 +15,7 @@ The optional [TSP gateway](https://www.npmjs.com/package/@treestructuredplanning
 
 ## Install
 
-Pick your harness and read only its section: each one installs, signs in and checks the connection on its own. Installing the plugin doesn't sign you in. Until you sign in, your agent starts without TSP's tools and may not say so. These steps match the in-app [Connect your agent](https://treestructuredplanning.com/docs/drive-with-your-agent/connect-your-agent) guide.
+Pick your harness and read only its section: each one installs, signs in and checks the connection on its own. Installing the plugin doesn't sign you in. Until you sign in, your agent starts without TSP's tools and may not say so. These steps match the in-app [Connect your coding agent](https://treestructuredplanning.com/docs/build-with-your-agent/connect-your-coding-agent) guide.
 
 ### Claude Code
 
@@ -159,6 +159,7 @@ These skills are each triggered by natural language or their slash form. However
 | ----------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `plan-author`     | `/tsp:plan-author`, "create a plan"             | Author or repair plans at generative-grade structure: tree-first decomposition, minimal justified edges, complete node contracts. |
 | `plan-repo`       | `/tsp:plan-repo [path]`, "plan this repository" | Write a plan of a repository you already have: a node for each part of the code, relationships where parts use each other.        |
+| `node-sections`   | `/tsp:node-sections`, "draw this node"          | Put a picture on a node's card, with the facts behind it.                                                                         |
 | `implement`       | `/tsp:implement <node-id>`                      | Turn a node or subtree into shipped code; route atomic vs. non-atomic work; record results.                                       |
 | `next-actionable` | `/tsp:next-actionable`, "what's next"           | Recommend the next node to pick up, ranked by how much later work it unlocks.                                                     |
 | `explain`         | `/tsp:explain <topic>`                          | Explain a topic against the plan: which nodes govern it, how they relate, where the gaps are.                                     |
@@ -173,7 +174,7 @@ Verify and Build run in your own coding agent. TSP charges nothing for them.
 ## Learn more
 
 - Product: [treestructuredplanning.com](https://treestructuredplanning.com)
-- In-app setup guide: [Connect your agent](https://treestructuredplanning.com/docs/drive-with-your-agent/connect-your-agent)
+- In-app setup guide: [Connect your coding agent](https://treestructuredplanning.com/docs/build-with-your-agent/connect-your-coding-agent)
 - Gateway setup guide: [Build on your machine](https://treestructuredplanning.com/docs/build-with-your-agent/build-on-your-machine)
 - The skill contracts in [`tsp/skills/`](./tsp/skills/) and the harness-portable spec in [`tsp/docs/skill-behavior-spec.md`](./tsp/docs/skill-behavior-spec.md).
 

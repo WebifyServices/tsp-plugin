@@ -28,9 +28,8 @@ For the canonical living source for each skill, see
   register independently, send `agent_id` on later calls, renew even after
   a lapse and close at shutdown. Workers sharing
   OAuth credentials retain independent defaults across transport reconnections.
-  Renewal, not planning activity, keeps a worker's lease and live cursor: a
-  skill that spends minutes in local code or tests renews about every two
-  minutes rather than issuing reads or notes to stay visible.
+  Only renewal keeps a worker's lease and live cursor: a skill that spends
+  minutes in local code or tests renews about every two minutes.
 - Strict scope additivity: there is no implicit inheritance
   between scopes.
 
@@ -164,10 +163,10 @@ refinement, reviewed by the same rules.
 `tsp_node_update` reports only the fields that changed. An empty
 `updated_fields` list means the call succeeded without a write.
 
-Blocking conditions: source material too thin → ask, never invent
-children; plan/node caps or tier errors → surface and narrow scope
-explicitly; existing plan violates the standard → offer a repair pass
-(edge deletions first) instead of mirroring the pattern.
+Blocking conditions: source material too thin → ask the person and
+write nothing they did not say; a tool refuses a write → show its
+message and narrow scope explicitly; existing plan violates the
+standard → offer a repair pass (edge deletions first).
 
 State writes: plan, node, and edge structure only; no workflow
 writes — delivery status stays `draft` until implementation sessions
@@ -198,7 +197,7 @@ fields to MCP.
 
 Blocking conditions: no readable source → say so and create nothing;
 two decompositions tie and the layout is mixed → ask before writing;
-plan cap or tier errors → surface them and narrow the path.
+a tool refuses a write → show its message and narrow the path.
 
 State writes include plan, node, and edge structure. The agent states
 `complete` in the create call for leaves whose contracts describe
@@ -213,47 +212,6 @@ Follow [verify](../skills/verify/SKILL.md). Check finished work against
 each acceptance criterion and attach the evidence for each verdict with
 `tsp_evidence_attach`. Leave the code and node status as they are. The
 person reviewing the evidence accepts the work or requests changes.
-
-## Tool / scope / tier matrix
-
-A Free workspace can use the tools marked Pro. A tool with no scope needs only a sign-in.
-
-| Tool                                  | Tier | Scopes                             |
-| ------------------------------------- | ---- | ---------------------------------- |
-| `tsp_session_register/renew/close`    | Free | None                               |
-| `tsp_context_set/get/clear`           | Free | `plans:read`                       |
-| `tsp_plans_list`                      | Free | `plans:read`                       |
-| `tsp_prd_get`/`tsp_prd_sections`      | Free | `plans:read`                       |
-| `tsp_node_get`                        | Free | `plans:read`                       |
-| `tsp_edges_list`                      | Free | `plans:read`                       |
-| `tsp_nodes_search`                    | Free | `plans:read`                       |
-| `tsp_tree_summary`                    | Free | `plans:read`                       |
-| `tsp_node_execution_context`          | Pro  | `plans:read`                       |
-| `tsp_subtree_get`                     | Pro  | `plans:read`                       |
-| `tsp_node_blockers`                   | Pro  | `plans:read`                       |
-| `tsp_plan_next_actionable`            | Pro  | `plans:read`                       |
-| `tsp_plan_semantic_search`            | Pro  | `plans:read` + `semantic:read`     |
-| `tsp_node_answer_dependency_check`    | Pro  | `plans:read`                       |
-| `tsp_implement_prepare`               | Pro  | `plans:read` + `implement:prepare` |
-| `tsp_work_reference_get`              | Pro  | `plans:read` + `implement:prepare` |
-| `tsp_work_begin/end/blocker`          | Pro  | `plans:read` + `workflow:write`    |
-| `tsp_decision_raise/wait`             | Pro  | `plans:read` + `workflow:write`    |
-| `tsp_evidence_attach`                 | Pro  | `plans:read` + `workflow:write`    |
-| `tsp_node_set_status`                 | Pro  | `plans:read` + `workflow:write`    |
-| `tsp_attempt_progress`                | Pro  | `plans:read` + `workflow:write`    |
-| `tsp_attempt_report`                  | Pro  | `plans:read` + `workflow:write`    |
-| `tsp_workflow_record_start`           | Pro  | `plans:read` + `workflow:write`    |
-| `tsp_workflow_record_result`          | Pro  | `plans:read` + `workflow:write`    |
-| `tsp_session_note_create`             | Pro  | `plans:read` + `workflow:write`    |
-| `tsp_handoff_get`                     | Pro  | `plans:read`                       |
-| `tsp_alignment_assess`                | Pro  | `plans:read` + `alignment:run`     |
-| `tsp_impact_map`                      | Pro  | `plans:read` + `impact:read`       |
-| `tsp_debug_map`                       | Pro  | `plans:read` + `impact:read`       |
-| `tsp_plan_create` / `tsp_plan_update` | Pro  | `plans:read` + `plans:write`       |
-| `tsp_node_create/update/delete/move`  | Pro  | `plans:read` + `structure:write`   |
-| `tsp_nodes_create`                    | Pro  | `plans:read` + `structure:write`   |
-| `tsp_edge_create` / `tsp_edge_delete` | Pro  | `plans:read` + `structure:write`   |
-| `tsp_node_generate` (metered)         | Pro  | `plans:read` + `generation:run`    |
 
 ## Porting checklist
 

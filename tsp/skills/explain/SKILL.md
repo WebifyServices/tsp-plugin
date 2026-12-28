@@ -1,6 +1,6 @@
 ---
 name: explain
-description: Return a coherent answer about a TSP plan topic — which nodes govern it, how they relate, where the gaps are. Triggers on "explain <topic>", "/tsp:explain", "what does the plan say about X", or any plan-orientation request.
+description: Explain a topic from a TSP plan, with the nodes that govern it, how they relate and where the gaps are. Triggers on "explain <topic>", "/tsp:explain", "what does the plan say about X", or any plan-orientation request.
 ---
 
 # tsp:explain
