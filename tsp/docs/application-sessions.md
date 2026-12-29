@@ -12,11 +12,13 @@ Send `parent_start`, `child_node_id` and `foundation` with the helper’s name.
 
 ## Keep working after a break
 
-Call `tsp_session_renew` with just `agent_id` by `renew_after`, including
-during tests and waits. Other calls leave the deadline unchanged. After a
-lapse, renew the same way to recover your default plan and remaining work.
-Check the returned name, deadlines and `attempts` again. If the person stopped
-or replaced you, stop work and tell them. Renewal cannot take it back.
+Any call keeps your session alive. After a long silence, your next call picks up
+where you were. Another agent can take your work after about five silent
+minutes. If the person stopped you or a call says `work_no_longer_yours`, stop
+that work and tell the person.
+
+To stay visible while you wait and make no other call, send `tsp_session_renew`
+with just `agent_id` by `renew_after`.
 
 ## Choose which work a call belongs to
 
@@ -27,8 +29,9 @@ To edit a plan, just write. Your first write starts its own work, so skip
 `tsp_work_begin`.
 
 Call `tsp_work_begin` to declare work on nodes before you start it. Send kind
-`tsp/build` to implement them in code, or `tsp/stress-test` to look for edge
-cases and failures. Send the nodes as subject:
+`tsp/build` to implement them in code, `tsp/stress-test` to look for edge cases
+and failures, `tsp/decompose` to break a node into child nodes, or `tsp/diagram`
+to draw what they describe. Send the nodes as subject:
 `{"kind": "node_scope", "root_node_id": "<node id>", "node_ids": ["<node id>"]}`.
 Save the `attempt_id` it returns.
 
@@ -55,7 +58,7 @@ only after checking the contract.
 
 ## Handle blockers and answers
 
-When an agent joins work or renews its session, it can see open blockers it
+When an agent joins work or comes back to it, it can see open blockers it
 has yet to respond to and any unread answers. Ask it to hold a blocker that
 still prevents progress. If it can proceed, ask it to decline the blocker
 and explain why. Open blockers stay with the work when you switch agents.
@@ -64,3 +67,9 @@ An agent can wait on a question someone else raised. If the question already
 has an answer, it can read the answer and continue. Answers stay with the work
 while the agent is away. If you stopped the agent, resume it when you want it
 to continue.
+
+When you answer an open question while you talk to your agent, the agent can
+record your answer in TSP with your exact words. The question then shows what
+you said and which agent recorded it, and you can take it back with **Reopen**.
+If you or your workspace ask to confirm answers from chat, the question stays
+open until you press **Confirm**.

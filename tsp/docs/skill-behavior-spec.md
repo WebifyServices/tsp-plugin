@@ -25,11 +25,10 @@ For the canonical living source for each skill, see
 - Agents work on the plan itself, and every skill below reads and writes
   that one plan.
 - Every worker follows [Worker session lifecycle](./application-sessions.md):
-  register independently, send `agent_id` on later calls, renew even after
-  a lapse and close at shutdown. Workers sharing
+  register independently, send `agent_id` on later calls and close at shutdown. Workers sharing
   OAuth credentials retain independent defaults across transport reconnections.
-  Only renewal keeps a worker's lease and live cursor: a skill that spends
-  minutes in local code or tests renews about every two minutes.
+  Every call keeps a worker's session and live cursor. After a long silence
+  the next call brings it back.
 - Strict scope additivity: there is no implicit inheritance
   between scopes.
 
