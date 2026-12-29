@@ -21,7 +21,7 @@ work unlocked and return one recommendation plus alternates.
 
 ## Inputs
 
-- `plan_id`: optional; defaults to session context.
+- `plan_id`: optional; found by the plan’s title.
 - `workstream`: optional filter for backend / frontend / etc.
 - `include_in_progress`: include nodes currently `in_progress` in
   the candidate set (default false).
@@ -30,7 +30,8 @@ work unlocked and return one recommendation plus alternates.
 
 ## Required MCP tools
 
-- `tsp_context_get` — resolve session-scoped plan.
+- `tsp_session_register` — one agent for the session.
+- `tsp_plans_list` — find the plan the person means.
 - `tsp_plan_next_actionable` — the recommendation tool.
 - `tsp_node_execution_context` — enrich the primary recommendation
   with intent, blockers, and code refs so the user can decide
@@ -42,25 +43,15 @@ None. Recommendations are computed entirely from plan state.
 
 ## Tool sequence
 
+Load these four tools in one lookup. Nothing else is needed. Send a filter from
+Inputs only when the person asks for one.
+
 ```text
-1. tsp_context_get
-2. tsp_plan_next_actionable(
-     plan_id=<plan>, workstream=<filter or null>,
-     include_in_progress=false, include_non_atomic=false,
-     max_results=<N>,
-   )
-   # plan_id may be omitted once tsp_context_set has run — the session
-   # default fills it in; an explicit plan_id wins.
-3. For the primary recommendation:
-   # `primary.node` is a NodeRef; pass its node_id as the flat
-   # `node_id` field.
-   tsp_node_execution_context(
-       plan_id=<plan>,
-       node_id=primary.node.node_id,
-       include_dependencies=true,
-       include_code_refs=true,
-   )
-4. Render the recommendation.
+1. tsp_session_register(name="What to build next")
+2. tsp_plans_list()   # skip it when you know the plan; ask if unclear
+3. tsp_plan_next_actionable(plan_id=<plan>)
+4. tsp_node_execution_context(plan_id=<plan>, node_id=primary.node.node_id)
+5. Render the recommendation.
 ```
 
 ## Output format

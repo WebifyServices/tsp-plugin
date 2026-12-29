@@ -7,36 +7,34 @@ description: Author high-quality TSP plans over MCP (tsp_plan_create, tsp_nodes_
 
 First follow [Worker lifecycle](../../docs/application-sessions.md).
 
-Turn requirements into a
-plan or subtree with a
-decomposition tree that carries the structure, a minimal set of edges
-that each earn their place, a complete contract on every node — or
-repair an existing plan to that standard. Hand-authored plans fail two
-ways: a flat tree wrapped in a dependency blanket, and a plan inflated
-past the requirements; this skill prevents both.
+Turn requirements into a plan or subtree: a tree that carries the
+structure, few edges that each earn their place, a complete contract on
+every node. Or repair an existing plan to that standard. Hand-authored plans fail two ways:
+a flat tree wrapped in a dependency blanket, and a plan inflated past
+the requirements.
 
 ## Required MCP tools
 
 `tsp_context_get/set`, `tsp_plan_create`, `tsp_nodes_create`,
 `tsp_node_update`, `tsp_edge_create/delete`, `tsp_edges_list`,
-`tsp_tree_summary`. Optional: `tsp_node_generate` (metered).
+`tsp_tree_summary`, `tsp_decision_raise`. Optional: `tsp_node_generate`
+(metered).
 
 ## Right-sized leanness
 
-**The plan is exactly as lean as the requirements permit.** Plans are
-executed by coding agents downstream; every node an agent reads is
-context spent, so an inflated plan is worse even when nothing in it
-is wrong. Match plan complexity to requirements complexity — intricate
-system, intricate plan; modest tool, modest plan. Hold both bounds at
-once:
+**The plan is exactly as lean as the requirements permit.** Every node
+a coding agent reads is context spent, so an inflated plan is worse
+even when nothing in it is wrong. An intricate system gets an intricate
+plan, a modest tool a modest one. Hold both bounds at once:
 
 - **Coverage floor**: every surface, capability, or constraint the
   source states gets an owning node. Leanness never deletes
   stated scope.
 - **Leanness ceiling**: nothing the source does not state —
   no speculative infrastructure, no padding nodes added to look
-  complete. When genuinely unsure, leave it out and
-  record it in the root's out_of_scope.
+  complete. When unsure whether something belongs, leave it out and
+  record it in the root's out_of_scope. What the source names without
+  saying what it is gets a node, and step 7 settles it.
 
 ## The structure discipline
 
@@ -48,25 +46,22 @@ sequencing is scheduling, not dependency.
 Decomposition:
 
 1. **One honest step down in specificity per decomposition.** A child
-   is a semantically coherent part of the parent, one level more
-   concrete. Both failure smells are bad jumps: _too small_ — a lone
-   child rephrasing the parent (the parent is atomic, or the cut is
-   wrong); _too large_ — a flood of children at catalog granularity
-   (80 chart types straight under a catalog node). The domain's
-   semantics name the missing middle layer — categories, stages,
-   domains; introduce it and hang the specifics beneath.
+   is a coherent part of the parent, one level more concrete. Two jumps
+   are wrong. _Too small_: a lone child rephrasing the parent (the parent
+   is atomic, or the cut is wrong). _Too large_: a flood of children at
+   catalog granularity (80 chart types straight under a catalog node).
+   Name the missing middle layer, such as categories or stages, and hang
+   the specifics beneath.
 2. **Child count is an output of the semantics, never a target.** A
    two-part concern gets two children; a many-sided one gets many only
    when no honest grouping exists. Depth that mirrors real structure
    beats a shallow, wide flattening of it.
 3. **One partition axis per level.** Sketch candidate axes for THIS
-   node — by capability, layer, user journey, lifecycle stage, data
-   domain are examples; the right axis is whatever the node's own
-   semantics suggest. Pick the one whose children need the fewest
-   inter-child contracts; never mix axes among siblings.
-4. **Siblings are comparable in kind, not size.** Subtree weight
-   mirrors semantic weight — an honestly heavier concern earns the
-   bigger subtree. Fold a child into a sibling only when it owns no
+   node, such as capability, layer, user journey, lifecycle stage or data
+   domain. Pick the one whose children need the fewest inter-child
+   contracts; never mix axes among siblings.
+4. **Siblings are comparable in kind, not size.** A heavier concern
+   earns the bigger subtree. Fold a child into a sibling only when it owns no
    distinct concern; split one out only when the source makes it a
    real, separate concern.
 5. **Atomicity is semantic, never depth.** When the only children you
@@ -130,9 +125,11 @@ good outcome. Gate every candidate:
    owning node — auth/accounts, admin UI, data schema are classic
    drops. Add what is missing.
 6. Self-review (below); delete edges that fail a gate.
-7. Large or unfamiliar decomposition? Prefer tsp_node_generate;
+7. Open choices: settle each or raise it with tsp_decision_raise, as
+   Worker lifecycle's "Ask what only the person can settle" says.
+8. Large or unfamiliar decomposition? Prefer tsp_node_generate;
    review its proposal by these same rules.
-8. Tree final: draw the cards ../node-sections/SKILL.md calls for.
+9. Tree final: draw the cards ../node-sections/SKILL.md calls for.
 ```
 
 ## Self-review gates
@@ -146,16 +143,17 @@ good outcome. Gate every candidate:
 - `tsp_edges_list`: every edge cross-branch, noted, non-transitive,
   one per pair, none touching an ancestor of its other end.
 - Every node's contract fields: non-empty and honest.
+- No node or table asks a question or says "to be decided".
 
 ## Blocking conditions
 
-| Condition                    | Behavior                                                       |
-| ---------------------------- | -------------------------------------------------------------- |
-| Source too thin to decompose | Ask for the missing context; never pad with invented children. |
-| Plan/node cap or tier errors | Surface the server error; narrow scope, not quality.           |
-| Existing plan violates this  | Offer a repair pass (edges first); don't mirror it.            |
+| Condition                    | Behavior                                                      |
+| ---------------------------- | ------------------------------------------------------------- |
+| Source too thin to decompose | Plan what it states, ask for the rest on the plan; never pad. |
+| Plan/node cap or tier errors | Surface the server error; narrow scope, not quality.          |
+| Existing plan violates this  | Offer a repair pass (edges first); don't mirror it.           |
 
 ## State writes
 
-Plan, nodes, edges and sections only. No workflow writes — status stays
+Plan, nodes, edges, sections and questions only. No workflow writes — status stays
 `draft` until implementation sessions claim nodes.

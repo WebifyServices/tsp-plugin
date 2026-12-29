@@ -52,18 +52,19 @@ The MCP server has no filesystem access. The harness:
 
 ## Tool sequence
 
-1. `tsp_context_get` (ask once if the plan is unset).
-2. Compose the local-state summary: touched files, tests run, diff
-   state, active node ids, unresolved blockers and next steps.
-3. For each active node: judge its acceptance criteria locally, then
-   `tsp_workflow_record_result` with the status from the policy below,
-   the criterion IDs returned by the plan and a fresh `idempotency_key`.
-   Reuse the key only for an identical retry. Send your agent ID.
-   Specify the attempt if you hold several.
-4. Call `tsp_session_note_create` once for the nodes you worked on. Specify the
-   attempt if you hold several.
-5. Call `tsp_work_end` with the `attempt_id` if you have finished this work. Close
-   the worker session when you are done using TSP.
+1. Compose the local-state summary: touched files, tests run, diff
+   state, active nodes, open blockers and next steps. Judge each active
+   node's acceptance criteria locally.
+2. In one message, send one `tsp_workflow_record_result` per node, with
+   the status from the policy below, the criterion IDs the plan returned
+   and a fresh `idempotency_key`.
+3. In the next message, send one `tsp_session_note_create` for all the
+   nodes.
+4. If you have finished this work, send `tsp_work_end` with the
+   `attempt_id` once the note is saved. Ending the work first refuses the
+   note.
+5. Reuse a key only for an identical retry. Specify `attempt_id` if you
+   hold several. Call `tsp_session_close` when you are done using TSP.
 6. Show the final summary and the next command if someone needs to continue.
 
 ## Report-result policy

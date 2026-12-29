@@ -153,12 +153,12 @@ This brings in the TSP skills and the TSP server, so don't also add a standalone
 
 ## What you get
 
-These skills are each triggered by natural language or their slash form. However you connect, you get the same set wired to your plans. Only the way you reach them differs by harness (Claude Code's `/tsp:` commands, Grok Build's `/` skill menu, Codex's `/skills`, Antigravity's `/skills` and `/<skill>`):
+These skills are each triggered by natural language or their slash form. However you connect, you get the same set wired to your plans. Only the way you reach them differs by harness (for `plan-repo`: `/tsp:plan-repo` in Claude Code, `$tsp:plan-repo` in Codex, `/plan-repo` in Grok Build and Antigravity):
 
 | Skill             | Trigger                                         | What it does                                                                                                                      |
 | ----------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `plan-author`     | `/tsp:plan-author`, "create a plan"             | Author or repair plans at generative-grade structure: tree-first decomposition, minimal justified edges, complete node contracts. |
-| `plan-repo`       | `/tsp:plan-repo [path]`, "plan this repository" | Write a plan of a repository you already have: a node for each part of the code, relationships where parts use each other.        |
+| `plan-repo`       | `/tsp:plan-repo [path]`, "plan this repository" | Write a plan of a repository you already have, in one go: a node for each part, relationships where parts use each other.         |
 | `node-sections`   | `/tsp:node-sections`, "draw this node"          | Put a picture on a node's card, with the facts behind it.                                                                         |
 | `implement`       | `/tsp:implement <node-id>`                      | Turn a node or subtree into shipped code; route atomic vs. non-atomic work; record results.                                       |
 | `next-actionable` | `/tsp:next-actionable`, "what's next"           | Recommend the next node to pick up, ranked by how much later work it unlocks.                                                     |

@@ -44,5 +44,9 @@ table. Send the facts alone.
 5. Send the same input to the write tool. A refusal names the mark and the repair: fix that, and
    use a fresh operation ID.
 
+A table holds facts and calls nobody. When only the person can fill a cell, leave it `null` and ask on
+the plan, as [Worker lifecycle](../../docs/application-sessions.md) says, with options that write
+their answer into the cell.
+
 Keep each fact in one place. Leave out of the description what a section holds. Don't redraw the
 node's children, links, criteria or status: the canvas already shows them.

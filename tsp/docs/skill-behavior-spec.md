@@ -62,8 +62,9 @@ Capability: recommend the next leaves to work on. Ranked by
 downstream critical-path length, then by status (`ready` before
 `draft`), then by depth.
 
-Required MCP tools: `tsp_context_get`, `tsp_plan_next_actionable`,
-`tsp_node_execution_context` (for the primary recommendation).
+Required MCP tools: `tsp_plans_list` (to find the plan),
+`tsp_plan_next_actionable`, `tsp_node_execution_context` (for the
+primary recommendation).
 
 Blocking conditions: no candidates → show `excluded_counts`; cycle
 detected → render involved nodes and recommend DAG repair.
@@ -151,11 +152,13 @@ kept edge noted with what flows. Authors the tree first
 (`tsp_nodes_create` batches without edges), then one deliberate edge
 pass over the finished tree, then a boundary pass over every node's
 out_of_scope, a coverage pass back over the source, and self-review
-with `tsp_tree_summary` + `tsp_edges_list`.
+with `tsp_tree_summary` + `tsp_edges_list`. Asks on the plan what only
+the person can settle.
 
 Required MCP tools: `tsp_context_get/set`, `tsp_plan_create`,
 `tsp_nodes_create`, `tsp_node_update`, `tsp_edge_create`,
-`tsp_edge_delete`, `tsp_edges_list`, `tsp_tree_summary`. Optionally
+`tsp_edge_delete`, `tsp_edges_list`, `tsp_tree_summary`,
+`tsp_decision_raise`. Optionally
 `tsp_node_generate` (metered) to delegate a decomposition or
 refinement, reviewed by the same rules.
 
@@ -179,14 +182,22 @@ manifests declare, and each node below is one cohesive part of the
 code. Each node's contract describes the code as it is today, and its
 in_scope entries name the paths they cover. Relationships come from
 real imports and interface implementations, under the same edge rules
-as `plan-author`. Shows the person the top two levels before writing.
-Optionally plans one path under the node that already owns it.
+as `plan-author`. Plans the whole repository without a question on the
+way, since the person may have left. Writes each part as soon as its
+code is read, so the plan grows while they watch. Optionally plans one
+path under the node that already owns it.
 
-Inputs: an optional path inside the repository.
+Inputs, all optional and in any order: a path inside the repository;
+`overview` for the first level alone, or `full` for every part past the
+budget of about 150 nodes; `ask first` to show the top two levels and
+wait for a yes before writing. Where the units alone exceed the budget,
+it plans the folders that hold them and asks at the end which to plan
+next.
 
-Required MCP tools: `tsp_context_get/set`, `tsp_plan_create`,
+Required MCP tools: `tsp_context_get`, `tsp_plan_create`,
 `tsp_nodes_create`, `tsp_node_update`, `tsp_edge_create`,
-`tsp_edge_delete`, `tsp_edges_list`, `tsp_tree_summary`.
+`tsp_edge_delete`, `tsp_subtree_get`. Optionally
+`tsp_decision_raise`, where the person also wants something new.
 Use the optional status field in `tsp_nodes_create`. For a built leaf
 root, use the inline root's status field in `tsp_plan_create`.
 
@@ -195,7 +206,6 @@ READMEs, source and import statements locally. Sends only plan
 fields to MCP.
 
 Blocking conditions: no readable source → say so and create nothing;
-two decompositions tie and the layout is mixed → ask before writing;
 a tool refuses a write → show its message and narrow the path.
 
 State writes include plan, node, and edge structure. The agent states

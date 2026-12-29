@@ -1,5 +1,15 @@
 # Worker sessions
 
+## Reach TSP in few turns
+
+1. **Look up a whole job at once.** Load every TSP tool you expect to need in one lookup.
+2. **Send calls together.** Calls that don't feed each other go in one message: all
+   the reads, then all the changes.
+3. **Read once.** One read of the tree with `detail: "full"` holds every node's text,
+   status and criteria. Read a node again only when it may have changed.
+
+## Register
+
 Register once with `tsp_session_register`. Give a short task `name`. Include
 `start_id` only when a copied prompt supplies it. For a TSP launch, use only
 `tsp-launch` tools and send the name alone. If the launch sign-in is missing
@@ -26,7 +36,9 @@ Use `tsp_context_set` to select a default plan, override it for one call with
 `plan_id`, or clear it with `tsp_context_clear`.
 
 To edit a plan, just write. Your first write starts its own work, so skip
-`tsp_work_begin`.
+`tsp_work_begin`. To change a rule that several nodes state, read the plan once in
+full, find every node that states it, and send all the updates in one message.
+Judge the text yourself where a plain swap of words won't do.
 
 Call `tsp_work_begin` to declare work on nodes before you start it. Send kind
 `tsp/build` to implement them in code, `tsp/stress-test` to look for edge cases
@@ -49,6 +61,36 @@ For hand-run work, send `tsp_workflow_record_result` per node.
 Leave one handoff note. Call `tsp_work_end` with that work's `attempt_id` when it ends.
 Call `tsp_session_close` with only `agent_id` when the worker is done using TSP. Closing the session
 ends its hold on all of its work.
+
+## Ask what only the person can settle
+
+A request usually leaves something open. Before you finish, read the person's words once more, phrase
+by phrase. Every part they named without saying what it is, such as "richer answers and more ways to
+pay", is a choice of its own. Sort each open choice:
+
+- **You can settle it.** The request, the plan or the code answers it, one answer is plainly
+  sensible, or changing it later costs little: an edge case, a retry, a limit, a format. Settle it,
+  and say what you chose in your last message.
+- **Only the person can.** Nothing you can read answers it, and the answer changes what gets built:
+  what to offer, a price they left out, who may do it, which of two rules in the plan holds, what a
+  part they named should be. Ask it on the plan with `tsp_decision_raise`. Offer the likely answers,
+  recommend one, and give each the changes it makes to the plan. For a value you can't guess, let
+  them write it.
+- **Nobody has to answer it now.** Write it in the node as a plain fact.
+
+One question holds one choice. Where the person could settle one part and leave the other open, ask
+two: a choice folded into another question's options gets no answer of its own. Ask what this request
+needs. A gap elsewhere in the plan is one line in your last message. When everything is settled, ask
+nothing.
+
+Ask as soon as the nodes it concerns exist, in the same message as other calls, and finish everything
+that doesn't depend on the answer. When people already spoke of the same work, nobody is asked yet:
+the reply shows what they said. If that leaves your question open, send it again as the reply says.
+
+Ask each question in one place, the plan, even while you talk with the person. There it waits for
+them, reaches everybody on the plan, and its answer stays with the node. A node, a table cell and
+chat call nobody. In your last message, say once which questions wait on the plan. If you are about
+to write there that this work still lacks something from them, raise it first.
 
 ## Check a changed dependency
 
