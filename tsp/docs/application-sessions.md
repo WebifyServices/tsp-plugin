@@ -10,11 +10,11 @@
 
 ## Register
 
-Register once with `tsp_session_register`. Give a short task `name`. Include
-`start_id` only when a copied prompt supplies it. For a TSP launch, use only
-`tsp-launch` tools and send the name alone. If the launch sign-in is missing
-or your assignment is absent, tell the person and stop. Never switch to the
-ordinary plugin connection.
+Register once with `tsp_session_register` and wait for its answer. Give a
+short task `name`. Include `start_id` only when a copied prompt supplies it.
+For a TSP launch, use only `tsp-launch` tools and send the name alone. If the
+launch sign-in is missing or your assignment is absent, tell the person and
+stop. Never switch to the ordinary plugin connection.
 
 Registration returns `agent_id`, your name, `renew_after`, `expires_at` and
 the `attempts` you hold. Send that `agent_id` on every later call. Each Swarm helper registers under the parent start for its own agent_id. Never pass yours.

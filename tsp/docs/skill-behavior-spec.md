@@ -47,7 +47,7 @@ A person accepts finished work In review.
 Capability: explain a topic against the plan. Names the governing
 nodes, surfaces tree context, lists relationships, calls out gaps.
 
-Required MCP tools: `tsp_context_get`,
+Required MCP tools: `tsp_plans_list` (to find the plan),
 `tsp_plan_semantic_search` (keyword-backed),
 `tsp_node_execution_context`, optionally `tsp_edges_list`.
 
@@ -82,7 +82,7 @@ structured drift report (verdict + findings + per-criterion checks).
 No metered operation is ever invoked: `tsp_alignment_assess` remains
 a free deterministic keyword check.
 
-Required MCP tools: `tsp_context_get`, `tsp_node_execution_context`.
+Required MCP tools: `tsp_plans_list` (to find the plan), `tsp_node_execution_context`.
 Optionally `tsp_workflow_record_result` to record acceptance evidence
 on aligned verdicts outside a Build.
 
@@ -99,7 +99,7 @@ Record non-Build results only when asked.
 Capability: reverse-map a file / diff / set of symbols to TSP nodes.
 Used before refactors and during review.
 
-Required MCP tools: `tsp_context_get`, `tsp_impact_map`. Optionally
+Required MCP tools: `tsp_plans_list` (to find the plan), `tsp_impact_map`. Optionally
 `tsp_node_execution_context` for the top candidate.
 
 Blocking conditions: no recorded code_refs anywhere → low-confidence
@@ -112,7 +112,7 @@ State writes: none.
 Capability: from a stack trace / error / test failure, identify
 TSP nodes likely governing the failing path.
 
-Required MCP tools: `tsp_context_get`, `tsp_debug_map`. Optionally
+Required MCP tools: `tsp_plans_list` (to find the plan), `tsp_debug_map`. Optionally
 `tsp_node_execution_context`.
 
 Blocking conditions: unparseable stack frames → fall back to

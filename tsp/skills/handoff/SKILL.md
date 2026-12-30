@@ -5,8 +5,6 @@ description: Close the loop on a coding session by writing status, touched files
 
 # tsp:handoff
 
-First follow [Worker lifecycle](../../docs/application-sessions.md).
-
 For a Build, follow [implement](../implement/SKILL.md). Prepare again and read
 the record before writing. Skip accepted reports. Send proof through
 `tsp_attempt_progress`. Send `tsp_attempt_report` only for a finished or stuck
@@ -15,66 +13,49 @@ Tell the person what remains. Stop here.
 
 ## Hand-run work
 
-Summarize the session and leave one handoff note. Judge each active node
-locally. Use the steps below only for non-Build work.
-
-## Inputs
-
-Collected from session state (the skill asks once when ambiguous):
-
-- `agent_id`: the agent ID returned by registration.
-- `plan_id`: from `tsp_context_get`.
-- Active node IDs from the work that still needs a result. If the work has
-  moved on to another agent, stop and tell the person.
-- A free-text summary, optional `next_steps`, `blockers`, and
-  `local_context`.
-
-## Required MCP tools
-
-- `tsp_context_get` — resolve session-scoped plan.
-- `tsp_node_execution_context` (optional) — re-fetch a node's
-  acceptance criteria when they aren't already in session context.
-- `tsp_workflow_record_result` — result claim and node-status projection per active node.
-- `tsp_session_note_create` — one free-text record covering the
-  whole session and the affected node ids.
-
-## Local filesystem responsibilities
-
-The MCP server has no filesystem access. The harness:
-
-1. Reads its own session log / commit history / git diff to compose
-   the summary, files-changed list, and tests-run list.
-2. Judges each active node's acceptance criteria against those
-   artifacts locally: `satisfied` / `missing` / `unclear` /
-   `contradicted` per criterion, bound by meaning rather than
-   vocabulary, with removed diff lines never counting as evidence
-   of `satisfied`.
+Report each node you worked on and leave one handoff note for the session. The
+server reads no files, so take the facts from your session, the commits, the
+diff and the tests. If the work has moved on to another agent, stop and tell
+the person.
 
 ## Tool sequence
 
-1. Compose the local-state summary: touched files, tests run, diff
-   state, active nodes, open blockers and next steps. Judge each active
-   node's acceptance criteria locally.
-2. In one message, send one `tsp_workflow_record_result` per node, with
-   the status from the policy below, the criterion IDs the plan returned
-   and a fresh `idempotency_key`.
-3. In the next message, send one `tsp_session_note_create` for all the
-   nodes.
-4. If you have finished this work, send `tsp_work_end` with the
-   `attempt_id` once the note is saved. Ending the work first refuses the
-   note.
-5. Reuse a key only for an identical retry. Specify `attempt_id` if you
-   hold several. Call `tsp_session_close` when you are done using TSP.
-6. Show the final summary and the next command if someone needs to continue.
+Load these tools in one lookup. If you have no `agent_id`, send the registration
+alone: every other call, the list of plans too, needs the `agent_id` it returns.
+Use the plan and the nodes you worked on. Ask once when they are unclear.
+
+```text
+tsp_session_register(payload={"name":"Hand off"})
+tsp_node_execution_context(payload={"agent_id":"<agent_id>","plan_id":"<plan_id>","node_id":"<node_id>"})
+tsp_workflow_record_result(payload={"agent_id":"<agent_id>","plan_id":"<plan_id>","node_id":"<node_id>","result_status":"in_progress","summary":"Login works. The wait after five wrong passwords is missing.","touched_files":["app/login.py"],"tests_run":["pytest: 11 passed"],"next_steps":["Add the wait, with a test."],"idempotency_key":"login-1"})
+tsp_session_note_create(payload={"agent_id":"<agent_id>","plan_id":"<plan_id>","node_ids":["<node_id>"],"summary":"Login works except for the wait.","next_steps":["Add the wait, with a test."],"local_context":["The schema has no place for failed logins."]})
+```
+
+1. Read the criteria of each node unless you have them. Judge each one
+   against the code: `satisfied`, `missing`, `unclear` or `contradicted`, by
+   meaning rather than vocabulary. A removed diff line is no evidence of
+   `satisfied`.
+2. In one message, send one result per node: the status from the policy below,
+   `acceptance_results` with the `criterion_id` the plan returned, a `status`
+   and a `note` for each criterion, and a fresh `idempotency_key`. Reuse a key
+   only for an identical retry. Add `blockers` when something holds the work up.
+3. In the next message, send one note for all the nodes. Specify `attempt_id`
+   if you hold several.
+4. If you have finished this work, send `tsp_work_end` with the `attempt_id`
+   once the note is saved. Ending the work first refuses the note. Call
+   `tsp_session_close` when you are done using TSP.
+5. Show the final summary and the next command if someone needs to continue.
+   Never say that no question waits for the person: these calls don't show it.
 
 ## Report-result policy
 
-| Local state                                             | Result sent                                    |
-| ------------------------------------------------------- | ---------------------------------------------- |
-| All acceptance criteria satisfied AND tests pass        | `complete`                                     |
-| Work started but AC incomplete, no external blocker     | `in_progress`                                  |
-| Work cannot continue due to missing dependency/decision | `blocked`                                      |
-| No reliable mapping between local state and a TSP node  | Skip `record_result`; create session note only |
+| Local state                                            | Result sent                                    |
+| ------------------------------------------------------ | ---------------------------------------------- |
+| All acceptance criteria satisfied AND tests pass       | `complete`                                     |
+| Done, and only waits for a merge, release or approval  | `complete`                                     |
+| Work started but AC incomplete, no external blocker    | `in_progress`                                  |
+| You are stuck: a missing dependency or decision        | `blocked`                                      |
+| No reliable mapping between local state and a TSP node | Skip `record_result`; create session note only |
 
 The "no reliable mapping" row matters: if the agent worked on
 something not governed by a node in its attempt scope, do NOT
@@ -91,7 +72,7 @@ it.
    nodes recorded:
      🔎 <node_id> — in_review
      🟡 <node_id> — in_progress
-     🚫 <node_id> — blocked
+     🚫 <node_id> — stuck
    session note: <note_id>
    next: <one-line next-recommended-action or "—">
 ```

@@ -5,62 +5,32 @@ description: Explain a topic from a TSP plan, with the nodes that govern it, how
 
 # tsp:explain
 
-First follow [Worker lifecycle](../../docs/application-sessions.md).
-
-Return a coherent answer about a TSP plan topic: which nodes govern
-the topic, how they relate, and where the gaps are.
-`tsp_plan_semantic_search` surfaces the most relevant nodes for the
-topic; enrich the top hits with their execution context to ground
-the answer.
-
-## Capability
-
-`explain <topic>` — find the TSP nodes most relevant to a topic and
-render a one-screen explanation: short answer, governing nodes, tree
-context, semantic relationships, and any obvious gaps.
+Explain a topic of a TSP plan in one screen: a short answer, the nodes that
+govern it, where they sit, how they relate and what the plan leaves open.
 
 ## Inputs
 
 - `topic`: the question or topic string (required).
-- `plan_id`: optional; defaults to session context.
-- `max_results`: how many top hits to enrich (default 5).
-
-## Required MCP tools
-
-- `tsp_context_get` — resolve session-scoped plan.
-- `tsp_plan_semantic_search` — find relevant nodes.
-- `tsp_node_execution_context` — pull intent + scope + relationships
-  for the top 3-5 hits.
-- `tsp_edges_list` (optional) — get explicit relationship detail when
-  the search hits aren't already linked by depends_on.
-
-## Local filesystem responsibilities
-
-None. Explain is purely plan-side; the harness reads no local files.
+- `plan_id`: optional; found by the plan’s title.
+- `max_results`: how many hits to search for (default 5).
 
 ## Tool sequence
 
+Load these tools in one lookup. Send the first two one at a time: every later
+call needs the `agent_id` and the `plan_id` they return. Skip either when you
+have its answer. Ask when the plan is unclear.
+
 ```text
-1. tsp_context_get
-2. tsp_plan_semantic_search(
-     plan_id=<plan>, query=<topic>,
-     max_results=<5..10>,
-   )
-   # plan_id may be omitted on every call below once tsp_context_set has
-   # run — the session default fills it in; an explicit plan_id wins.
-3. For top 3-5 hits:
-   # Semantic search returns hits whose `node` is a NodeRef (id/title);
-   # pass its node_id as the flat `node_id` field.
-   tsp_node_execution_context(
-       plan_id=<plan>,
-       node_id=hit.node.node_id,
-       include_ancestors=true,
-       include_dependencies=true,
-       include_dependents=true,
-   )
-4. (Optional) tsp_edges_list(plan_id=<plan>) for cross-cutting edges.
-5. Render the explanation.
+tsp_session_register(payload={"name":"Explain a topic"})
+tsp_plans_list(payload={"agent_id":"<agent_id>"})
+tsp_plan_semantic_search(payload={"agent_id":"<agent_id>","plan_id":"<plan_id>","query":"login","max_results":5})
+tsp_node_execution_context(payload={"agent_id":"<agent_id>","plan_id":"<plan_id>","node_id":"<node_id>"})
 ```
+
+Search for the topic. Then read the context of the best hit by its
+`node.node_id`. It holds the ancestors, dependencies and dependents. Read
+another hit only when the answer needs it, and send those calls together. Add
+`tsp_edges_list` for other relationships. Explain reads no local files.
 
 ## Output format
 

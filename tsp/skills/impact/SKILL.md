@@ -5,27 +5,17 @@ description: Reverse-map a file or diff to the TSP nodes that govern it. Trigger
 
 # tsp:impact
 
-First follow [Worker lifecycle](../../docs/application-sessions.md).
-
-Reverse-map code artifacts (files, diffs, symbols) to TSP nodes via
-`tsp_impact_map`. Useful before refactors, during review, and before
-merging work that might cross semantic boundaries.
+List the TSP nodes that likely govern a file or a diff, with the scope that
+applies and the risks of touching it. Use it before a refactor, a review or a
+merge.
 
 Ranking draws on three sources, strongest first:
 
-1. Paths from earlier attempt reports (`recorded_code_ref`,
-   `0.90`).
+1. Paths from earlier attempt reports (`recorded_code_ref`, `0.90`).
 2. Keyword overlap with node text (`keyword_match`, up to `0.60`).
 3. One-hop `depends_on` neighbors (`edge_neighbor`, `0.35`).
 
-Cold-start results with no recorded code refs are lower-confidence and
-lean on keyword + edge traversal.
-
-## Capability
-
-`impact <path>` — given a file path (or diff, or set of symbols), list
-the TSP nodes most likely to govern that code, ranked by confidence,
-with the in-scope items that apply and the risks of touching them.
+With no recorded paths, say that confidence is lower.
 
 ## Inputs
 
@@ -35,44 +25,28 @@ with the in-scope items that apply and the risks of touching them.
   diff alone is enough.
 - `symbols`: explicit symbols / function names (optional).
 - `mode`: `pre_refactor` / `pre_review` / `general` (default).
-- `plan_id`: optional; defaults to session context.
-
-## Required MCP tools
-
-- `tsp_context_get` — resolve session context.
-- `tsp_impact_map` — the reverse mapping.
-- `tsp_node_execution_context` (optional) — fetch full intent and
-  acceptance criteria for the top candidate so the harness can render
-  them inline.
-
-## Local filesystem responsibilities
-
-The harness:
-
-1. Reads the file at `path` (or the diff for the current branch) and
-   captures a bounded excerpt.
-2. Optionally extracts symbols (function / class names) using its own
-   parser or simple regex.
-3. Sends only bounded content to MCP: 20 artifacts max, 20k content
-   chars per artifact, 40k diff chars.
+- `plan_id`: optional; found by the plan’s title.
 
 ## Tool sequence
 
+Load these tools in one lookup. Send the first two one at a time: every later
+call needs the `agent_id` and the `plan_id` they return. Skip either when you
+have its answer. Ask when the plan is unclear.
+
 ```text
-1. tsp_context_get
-2. (Optional) Local: read the file or capture the diff; extract symbols. Never include credentials, tokens, API keys or .env contents in an excerpt or diff you send; skip those lines.
-3. tsp_impact_map(
-     plan_id=<plan>,  # optional once tsp_context_set has run
-     # One of the two: a diff on its own, or files with their excerpts and symbols.
-     artifacts=[CodeArtifactSpec(diff_excerpt=<git diff output>)],
-     artifacts=[CodeArtifactSpec(path=..., content_excerpt=..., symbols=...)],
-     mode=<pre_refactor|pre_review|general>,
-     max_candidates=10,
-     include_dependency_neighbors=true,
-   )
-4. (Optional, top candidate): tsp_node_execution_context(node_id=<top_node_id>)
-5. Render the candidate list with rationale, governing scope, and risks.
+tsp_session_register(payload={"name":"Check a change"})
+tsp_plans_list(payload={"agent_id":"<agent_id>"})
+tsp_impact_map(payload={"agent_id":"<agent_id>","plan_id":"<plan_id>","artifacts":[{"diff_excerpt":"<git diff output>"}]})
+tsp_node_execution_context(payload={"agent_id":"<agent_id>","plan_id":"<plan_id>","node_id":"<node_id>"})
 ```
+
+Send a diff on its own. For a file, send
+`{"path":"app/login.py","content_excerpt":"def login(): ...","symbols":["login"]}`
+instead. The limits are 20 artifacts, 20k characters of content each and 40k
+of diff. Leave out credentials, tokens, API keys and .env contents. Add `mode`
+for a refactor or a review. Read the context of the top candidate when its
+criteria help. When the change breaks a rule the plan states, search for that
+rule with `tsp_nodes_search`, since other nodes may state it too. Then render the candidates with rationale, scope and risks.
 
 ## Output format
 

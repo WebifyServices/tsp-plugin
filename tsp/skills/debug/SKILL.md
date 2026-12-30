@@ -5,24 +5,11 @@ description: Identify which TSP nodes likely govern a failing path from a stack 
 
 # tsp:debug
 
-First follow [Worker lifecycle](../../docs/application-sessions.md).
-
-Identify which TSP nodes likely govern a failing path. `debug` is an
-impact variant optimized for errors, stack traces, test failures, and
-runtime symptoms. The MCP server has no filesystem access; the
-harness extracts frames and symbols locally and sends bounded
-content to `tsp_debug_map`.
-
-`tsp_debug_map` uses the same mapping as `tsp_impact_map`. Stack
-frames are parsed for paths and symbols, then matched by keyword,
-recorded code references and edge traversal. When frames are
-unparseable, it falls back to keyword search over the error text.
-
-## Capability
-
-`debug <stack-trace-or-error>` — given a stack trace, error message,
-or test failure, list TSP nodes most likely governing the failing
-path, with debug steps the user can take next.
+Find the TSP nodes that likely govern a failing path, with debug steps the
+person can take next. The server reads no files, so send it the error and its
+frames. It matches their paths and symbols against node text, recorded code
+references and relationships. When no frame parses, it searches the plan for
+the words of the error.
 
 ## Inputs
 
@@ -31,44 +18,30 @@ path, with debug steps the user can take next.
   recommended).
 - `related_artifacts`: file excerpts the harness already has open
   that may relate to the failure (optional).
-- `plan_id`: optional; defaults to session context.
+- `plan_id`: optional; found by the plan’s title.
 
-## Required MCP tools
+## Local files
 
-- `tsp_context_get` — resolve session context.
-- `tsp_debug_map` — the reverse mapping.
-- `tsp_node_execution_context` (optional) — pull intent + AC for the
-  top candidate so the rendered debug plan stays grounded in plan
-  state.
-
-## Local filesystem responsibilities
-
-The harness:
-
-1. Captures the error text (verbatim, up to 40k chars).
-2. Extracts stack frames as raw strings; the server parses common
-   Python / Node / generic conventions, deduplicates the paths and
-   symbols, and when nothing parses it warns and falls back to
-   keyword search over `error_text` automatically.
-3. Optionally reads code at file paths the frames reference and
-   includes excerpts as `related_artifacts` (cap: 20 entries).
+Copy the error, up to 40k characters, and each stack frame's line as printed: a
+frame in other words may not be matched. You may add excerpts of files the
+frames name, 20 at most. Leave out credentials, tokens, API keys and .env
+contents.
 
 ## Tool sequence
 
+Load these tools in one lookup. Send the first two one at a time: every later
+call needs the `agent_id` and the `plan_id` they return. Skip either when you
+have its answer. Ask when the plan is unclear.
+
 ```text
-1. tsp_context_get
-2. (Optional) Local: read related files and capture excerpts. Never include credentials, tokens, API keys or .env contents in an excerpt or diff you send; skip those lines.
-3. tsp_debug_map(
-     plan_id=<plan>,  # optional once tsp_context_set has run
-     error_text=<error>,
-     stack_frames=<list of frame strings>,
-     related_artifacts=<bounded list>,
-     max_candidates=10,
-   )
-4. (Optional, top candidate): tsp_node_execution_context(node_id=<top_node_id>)
-5. Render the candidate list with rationale, likely failure mode, and
-   suggested debug steps.
+tsp_session_register(payload={"name":"Find a failure"})
+tsp_plans_list(payload={"agent_id":"<agent_id>"})
+tsp_debug_map(payload={"agent_id":"<agent_id>","plan_id":"<plan_id>","error_text":"KeyError: 'email'","stack_frames":["File \"app/login.py\", line 12, in login"],"related_artifacts":[{"path":"app/login.py","content_excerpt":"email = body['email']"}]})
+tsp_node_execution_context(payload={"agent_id":"<agent_id>","plan_id":"<plan_id>","node_id":"<node_id>"})
 ```
+
+Read the context of the top candidate when its criteria help. Then render the
+candidates with rationale, likely failure mode and debug steps.
 
 ## Output format
 

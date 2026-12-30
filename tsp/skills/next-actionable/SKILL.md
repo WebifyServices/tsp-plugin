@@ -5,19 +5,11 @@ description: Recommend the next TSP node to work on, ranked by downstream critic
 
 # tsp:next-actionable
 
-First follow [Worker lifecycle](../../docs/application-sessions.md).
-
-The queue / todo capability for a TSP plan. Looks at the dependency
-DAG, status of each node, and downstream critical-path length, then
-recommends what a coding agent should pick up next. Bounded results,
-O(V+E) server-side; never returns the whole plan in one shot.
-
-## Capability
-
-`next-actionable` — list the top N leaves a session can start now,
-whoever wrote them. Unfinished providers supply contract terms, even if delivery status
-reads Blocked. Complete and In review nodes stay out. Rank by downstream
-work unlocked and return one recommendation plus alternates.
+Recommend the leaf to build next, with alternates. The server ranks the leaves
+a session can start now by the downstream work they unlock, whoever wrote them.
+A leaf whose providers are unfinished still counts, even if its delivery status
+reads Blocked: their contracts supply the terms. Complete and In review nodes
+stay out.
 
 ## Inputs
 
@@ -28,31 +20,23 @@ work unlocked and return one recommendation plus alternates.
 - `include_non_atomic`: include parents too (default false).
 - `max_results`: top-N cap (default 5, max 25).
 
-## Required MCP tools
-
-- `tsp_session_register` — one agent for the session.
-- `tsp_plans_list` — find the plan the person means.
-- `tsp_plan_next_actionable` — the recommendation tool.
-- `tsp_node_execution_context` — enrich the primary recommendation
-  with intent, blockers, and code refs so the user can decide
-  immediately.
-
-## Local filesystem responsibilities
-
-None. Recommendations are computed entirely from plan state.
-
 ## Tool sequence
 
-Load these four tools in one lookup. Nothing else is needed. Send a filter from
-Inputs only when the person asks for one.
+Load these tools in one lookup. Send the first two one at a time: every later
+call needs the `agent_id` and the `plan_id` they return. Skip either when you
+have its answer. Ask when the plan is unclear.
 
 ```text
-1. tsp_session_register(name="What to build next")
-2. tsp_plans_list()   # skip it when you know the plan; ask if unclear
-3. tsp_plan_next_actionable(plan_id=<plan>)
-4. tsp_node_execution_context(plan_id=<plan>, node_id=primary.node.node_id)
-5. Render the recommendation.
+tsp_session_register(payload={"name":"What to build next"})
+tsp_plans_list(payload={"agent_id":"<agent_id>"})
+tsp_plan_next_actionable(payload={"agent_id":"<agent_id>","plan_id":"<plan_id>"})
+tsp_node_execution_context(payload={"agent_id":"<agent_id>","plan_id":"<plan_id>","node_id":"<node_id>"})
 ```
+
+Send a filter from Inputs only when the person asks for one. Read the context
+of `primary.node.node_id`. If there is no primary, skip it and say why. Nothing
+else is needed. Never say that no question waits for the person: these calls
+don't show it.
 
 ## Output format
 

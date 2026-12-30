@@ -5,8 +5,6 @@ description: Detect drift between code and a TSP node's intent, scope, and accep
 
 # tsp:align
 
-First follow [Worker lifecycle](../../docs/application-sessions.md).
-
 Judge each criterion against local code. Read files in your agent.
 Use MCP reads for context. Never invoke a metered operation. The
 `tsp_alignment_assess` keyword check cannot establish semantic alignment.
@@ -14,25 +12,26 @@ Use MCP reads for context. Never invoke a metered operation. The
 ## Inputs
 
 - `node_id`: the TSP node to align against (required).
-- `plan_id`: optional; defaults to session context.
+- `plan_id`: optional; found by the plan’s title.
 - `strictness`: `low` / `normal` / `high` (default `normal`). Higher
   strictness means reading more candidate files and always including
   the diff in what you weigh.
 
-## Required MCP tools
-
-- `tsp_context_get` — resolve session context.
-- `tsp_node_execution_context` — fetch the node's intent, scope,
-  acceptance criteria (with each criterion's stable `id`) and
-  `code_refs` (the files the plan already knows about).
-- `tsp_workflow_record_result` (optional, only when the user explicitly
-  asks to record a non-Build verdict) — record acceptance evidence.
-
 ## Judging procedure
 
-1. `tsp_context_get` (and optionally `tsp_context_set` if missing).
-2. `tsp_node_execution_context(node_id=<node>, include_code_refs=true)`.
-   Read every criterion's returned stable `id` from
+Load these tools in one lookup. Send the first two one at a time: every later
+call needs the `agent_id` and the `plan_id` they return. Skip either when you
+have its answer. Ask when the plan is unclear.
+
+```text
+tsp_session_register(payload={"name":"Check alignment"})
+tsp_plans_list(payload={"agent_id":"<agent_id>"})
+tsp_node_execution_context(payload={"agent_id":"<agent_id>","plan_id":"<plan_id>","node_id":"<node_id>"})
+```
+
+1. Read the node the user named. The reply holds its intent, scope, criteria
+   and `code_refs`, the files the plan already knows about.
+2. Read every criterion's returned stable `id` from
    `node.metadata.acceptance_criteria[].id` (for example `ac-3f9a2c1e`).
    Never invent positional ids (`ac-1`, `ac-2`). Links by stable id
    survive reordering.
