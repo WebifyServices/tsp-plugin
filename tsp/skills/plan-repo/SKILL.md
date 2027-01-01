@@ -98,11 +98,12 @@ Edges: [typed-edges](references/typed-edges.md) says which type is which.
   parent with a lone child and an edge that step 8 rules out are bugs.
 10. Coverage, locally. Every source file not excluded, a unit's config included, falls under one node's paths, and
   under two only where one is the other's ancestor. Every path you wrote exists.
-11. Fix what 9 and 10 found, in one message: tsp_node_update with code_must_change=false, tsp_edge_delete.
+11. Fix these in one message: tsp_node_update with code_must_change=false, tsp_edge_delete.
 12. Report, in under 150 words, without a table. First the three strongest your list proved, each the plain
   sentence, then its file and line, opened again now; the rest stand in the plan. No guesses. Then the plan's
   link, level 1 in one sentence, which leaves are open, what you only skimmed, and where you stopped, with the
   path to run this on next.
+13. Then any `repository_line` offer.
 ```
 
 ## Blocking conditions
