@@ -1,5 +1,18 @@
 # Typed edges: what to look for
 
+## Which type is which
+
+From what the code does:
+
+- `uses` A to B: A calls B's public surface, in another branch. Runtime use is never `depends_on`.
+- `implements` A to B: A fulfills an interface, protocol, abstract base or port of B.
+- `depends_on` A to B: A is built from B's output (generated client, compiled schema). Refused as
+  a cycle, it was a `uses`.
+- `supersedes` B to A: A is marked deprecated in favor of B, both present.
+
+No edge for imports inside one node, between parent and child, of third parties, by tests, or for
+re-exports. Never `relates_to` or `conflicts_with`.
+
 Imports find `uses`. These three need their own search during step 3. Record each finding with its file and line.
 
 ## implements

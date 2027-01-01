@@ -185,14 +185,17 @@ real imports and interface implementations, under the same edge rules
 as `plan-author`. Plans the whole repository without a question on the
 way, since the person may have left. Writes each part as soon as its
 code is read, so the plan grows while they watch. Optionally plans one
-path under the node that already owns it.
+path under the node that already owns it. While it reads, it keeps a
+list of what the code lets happen to a person, proves each entry in the
+code or drops it, writes at most five into the nodes that own the code,
+and leads its report with the three strongest.
 
 Inputs, all optional and in any order: a path inside the repository;
 `overview` for the first level alone, or `full` for every part past the
-budget of about 150 nodes; `ask first` to show the top two levels and
+budget of 30 nodes; `ask first` to show the top two levels and
 wait for a yes before writing. Where the units alone exceed the budget,
-it plans the folders that hold them and asks at the end which to plan
-next.
+it plans the folders that hold them. Its report names the path to go
+on with.
 
 Required MCP tools: `tsp_context_get`, `tsp_plan_create`,
 `tsp_nodes_create`, `tsp_node_update`, `tsp_edge_create`,
