@@ -17,7 +17,9 @@ launch sign-in is missing or your assignment is absent, tell the person and
 stop. Never switch to the ordinary plugin connection.
 
 Registration returns `agent_id`, your name, `renew_after`, `expires_at` and
-the `attempts` you hold. Send that `agent_id` on every later call. Each Swarm helper registers under the parent start for its own agent_id. Never pass yours.
+the `attempts` you hold. Send that `agent_id` on every later call that takes one.
+
+Each Swarm helper registers under the parent start for its own `agent_id`. Never pass yours.
 Send `parent_start`, `child_node_id` and `foundation` with the helper’s name.
 
 ## Keep working after a break

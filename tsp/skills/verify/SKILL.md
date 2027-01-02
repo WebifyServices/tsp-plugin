@@ -18,4 +18,4 @@ description: Check the work named in a Verify launch and attach evidence for eac
 | `link`              | Attach a labeled HTTP or HTTPS reference.                                                                                                                                                                                                                                                                                       |
 | `test_run`          | Attach one command a person can run, never a script, and the reported test outcome with the required tests_by field. Say what else you ran in a note.                                                                                                                                                                           |
 
-Leave the code and node status as you found them. The person reviewing the evidence decides whether to accept the work or request changes.
+Leave the code and node status as you found them. The person reviewing the evidence decides whether to accept the work or request changes. Then any `repository_line` offer.

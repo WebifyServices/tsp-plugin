@@ -95,7 +95,7 @@ results as soon as they land.
 
 The skill never creates, deletes, or restructures nodes.
 
-For explicit status changes, `tsp_node_set_status` uses the calling person’s `agents_set_status` work setting (off by default). A refusal means a person must allow it in work settings or set the status themselves. Build agents can never complete nodes in their Build lineage, regardless of settings: report and wait for a person.
+For explicit status changes, `tsp_node_set_status` uses the calling person’s `agents_set_status` work setting (off by default). Where a person lets agents choose, taking a way needs no setting, unless one forbids it. A refusal means a person must allow it in work settings or set the status themselves. Build agents can never complete nodes in their Build lineage, regardless of settings: report and wait for a person.
 
 When joining or resuming work, read the open blockers and unread answers in
 the session response. Use `tsp_work_blocker` to hold a blocker that still
